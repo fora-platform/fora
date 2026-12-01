@@ -7,16 +7,9 @@
 //
 // Usage in App.jsx, right after parseLAS:
 //   import { getLasInfo, renderLasInfoHTML } from "./lasInfo.js";
-//   const info = getLasInfo(parsedLas, { epsg: detectedEpsg });  // epsg optional
+//   const info = getLasInfo(parsedLas, { epsg: readCRS(buffer)?.epsg });  // epsg optional (crs.js)
 
-const EPSG_NAMES = {
-  "3067": "ETRS89 / TM35FIN (Finland)",
-  "3035": "ETRS89 / LAEA Europe",
-  "25833": "ETRS89 / UTM 33N", "25835": "ETRS89 / UTM 35N",
-  "32635": "WGS 84 / UTM 35N", "32636": "WGS 84 / UTM 36N", "32637": "WGS 84 / UTM 37N",
-  "5253": "TUREF / TM33 (Türkiye)", "5254": "TUREF / TM36 (Türkiye)", "5255": "TUREF / TM39 (Türkiye)",
-  "2154": "RGF93 / Lambert-93 (France)", "25830": "ETRS89 / UTM 30N",
-};
+import { epsgName } from "./crs.js";
 const ASPRS = {
   0: "Never classified", 1: "Unclassified", 2: "Ground",
   3: "Low vegetation", 4: "Medium vegetation", 5: "High vegetation",
@@ -60,7 +53,7 @@ export function getLasInfo(p, opts = {}) {
     minElev: zlo, maxElev: zhi, elevRange: zhi - zlo,
     minX: ox + xlo, maxX: ox + xhi, minY: oy + ylo, maxY: oy + yhi,
     widthM: spanX, heightM: spanY, areaHa: bboxHa, densityPerM2: density,
-    epsg, epsgName: epsg ? (EPSG_NAMES[epsg] || null) : null,
+    epsg, epsgName: epsg ? epsgName(epsg) : null,
     classes,
   };
 }

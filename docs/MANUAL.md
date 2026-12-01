@@ -1,4 +1,4 @@
-# FORA User Manual (v1.9)
+# FORA User Manual (v1.10)
 
 FORA is a free, browser-based tool that turns UAV (drone) LiDAR point clouds into a forest inventory.
 
@@ -26,13 +26,14 @@ Each step uses the result of the one before it. Species and Area can be done in 
 |---|---|---|
 | Load a new file | Everything | Start again |
 | Clip, or undo the clip (↩) | Trees, the Metrics table, Area results | Run Seg again |
-| Run Seg again | DBH₁, biomass, carbon, Area results **and the H₂ / CD₂ / DBH₂ field values you typed in** | Apply the species again, recalculate Area |
+| Change the ground (Auto ↔ External DTM) | Trees, the Metrics table, Area results | Run Seg again |
+| Run Seg again | DBH₁, biomass, carbon, Area results | Apply the species again, recalculate Area |
 
-> Settle your Seg settings before you type in field measurements.
+> The **H₂ / CD₂ / DBH₂ field values you typed in are kept**: when Seg runs again, each one moves to the new tree nearest to its old crown centre (within 1.5 m, or half the crown diameter if that is larger). The top bar says how many were carried over and how many found no new tree nearby; those are lost, so check them.
 
-### Rule 3 — Choose an external DTM BEFORE loading the LAS
+### Rule 3 — Coordinates must be in metres
 
-The ground is computed when the file is loaded. If you choose a DTM afterwards, it only takes effect when you load the file again.
+FORA measures distances, crowns and areas in the file's own units. The file must be in a **projected coordinate system in metres** (for example TUREF / TM or UTM). If the X/Y values are latitude/longitude in degrees, or the units are feet, FORA warns you on loading (see section 1); convert the file first, for example in CloudCompare, PDAL or LAStools.
 
 ### And remember: FORA saves nothing
 
@@ -76,21 +77,24 @@ The tab order is not exactly the workflow order. Follow the order in this manual
 - whether RGB is present
 - class distribution
 
-The **EPSG** code (coordinate system) is not read in this version; the panel says "not read".
+- **coordinate system**: the EPSG code and name, read from the file (the GeoKey record of LAS 1.0–1.4 or the WKT record of LAS 1.4)
+
+**If the file does not state its coordinate system**, the panel says "not in the file" and offers a list of common choices for Türkiye and Europe (TUREF / TM, WGS 84 / UTM, ED50 / UTM, ETRS89 / UTM) or a box for any EPSG code. Your choice is written in the PDF report; it does not change any coordinate or calculation.
+
+**Orange warnings on loading:**
+- *The coordinates look like latitude/longitude (degrees).* Common in photogrammetry exports: the cloud appears as a thin vertical line in 3D and the extent reads 0 × 0 m. Convert the file to a projected system in metres and load it again.
+- *Horizontal units are feet.* FORA assumes metres, so heights, crowns and areas would be wrong.
 
 **If a LAZ will not open**, the start screen shows ways to convert it to LAS: CloudCompare, R, LAStools, PDAL.
 
 ---
 
-## 2. Ground model (optional): BEFORE the LAS
+## 2. Ground model (optional)
 
 - **Auto (grid min-Z):** This is the default. The lowest point in each grid cell is taken as ground.
 - **External DTM:** Gives a better ground surface under dense understorey. Supported formats: GeoTIFF (.tif), ESRI ASCII (.asc / .txt), XYZ / CSV.
 
-How to use it:
-1. On the start screen, choose **External DTM**.
-2. Select your DTM file.
-3. **Then** load the LAS.
+You can choose the ground on the start screen before loading the LAS, or later in **Tools → Ground (DTM)**: choose **External DTM** and select the file. The choice is **applied to the loaded file at once**. If you had already run Seg, the trees, the Metrics table and the Area results are cleared: run Seg again (your field values are carried over, see Rule 2).
 
 If the DTM's elevation differs from the LAS by more than 50 m, FORA does not use it, switches back to auto mode and tells you.
 
@@ -98,8 +102,9 @@ If the DTM's elevation differs from the LAS by more than 50 m, FORA does not use
 
 ## 3. Look: 2D, 3D and colours
 
-- **2D** is the top-down map (shown first). Grid labels are the file's real easting/northing; moving the mouse shows the cursor coordinates at the bottom.
-- **3D** is the three-dimensional view:
+- **3D** is shown first when a file is loaded; the graphics card draws it, so it stays light on large files.
+- **2D** is the top-down map with a side view. Grid labels are the file's real easting/northing; moving the mouse shows the cursor coordinates at the bottom. Opening the **Clip** or **T** tab switches to 2D by itself, because clipping and transects are drawn on the map.
+- **3D** controls:
   - **Left drag:** rotates.
   - **Right or middle button drag, or Shift + drag:** pans.
   - **Wheel:** zooms toward the point under the cursor.
@@ -110,7 +115,7 @@ If the DTM's elevation differs from the LAS by more than 50 m, FORA does not use
   - Height
   - Normalised (height above ground)
   - RGB (if the file has it)
-  - Intensity
+  - Intensity (the colour scale runs over the file's own values, from the 2nd to the 98th percentile, so 8-bit and 16-bit sensors both show detail; the legend gives the values)
   - Classification (ASPRS)
   - **Vegetation layers**
   - Segment (appears after Seg)
@@ -136,8 +141,8 @@ When you choose this mode, the Tools tab shows the threshold boxes and each laye
 
 Clipping speeds things up and lets you focus on the stand you care about. After clipping, every calculation uses only the clipped area.
 
-1. Be in **2D** view. Clipping does not work in 3D.
-2. In the **Clip** tab, choose a circle (⊚) or a square (◻).
+1. Open the **Clip** tab (the view switches to 2D; clipping does not work in 3D).
+2. In the Clip tab, choose a circle (⊚) or a square (◻).
 3. Enter **R (m)**. For a circle it is the radius; for a square it is half the side length (R = 15 → a 30 × 30 m square).
 4. Click the centre point on the map.
 5. Press **✂ Cut**.
@@ -184,7 +189,8 @@ In short: **H, CD, DBH₁ = FORA's estimates. H₂, CD₂, DBH₂ = your measure
 
 - Hover over a column header to see what it means.
 - Click a row to highlight that tree on the map.
-- The table shows the **first 200 trees**. The CSV has all of them.
+- The table shows **200 trees per page**; use **« ‹ › »** above it to move between pages. Clicking a tree on the map opens the page it is on. The CSV has all trees.
+- If you run Seg again, the H₂ / CD₂ / DBH₂ values you typed move to the new tree at the same position (see Rule 2).
 - A **"–"** in the DBH₁ column means that tree's height is outside the valid range of the chosen species model (for example, above about 23.8 m for Calabrian pine – coastal). The orange note above the table says how many trees this applies to.
 
 ---
@@ -206,7 +212,8 @@ You can pick the species in two places: at the top of the Metrics tab, or in the
 | Stone pine (P. pinea) | height | no |
 | Turkey oak (Q. cerris) **[BETA]** | height | no |
 
-- The source of each model is shown in the Sp tab.
+- The **Sp** tab says what the chosen species gives (DBH₁ from height, or from height and crown diameter; whether biomass and carbon are available) and its source, and lists all species in a table; click a row to choose it. After **Apply** it says how many trees got a DBH₁.
+- **Oriental beech and stone pine:** an orange note counts the trees whose height lies outside the heights of the trees the model was fitted on (beech 2.5–30 m, stone pine 2.0–19.7 m). Their DBH₁ is still shown but is an extrapolation.
 - **BETA:** The Turkey oak coefficients have not been verified for Türkiye yet. Use the results with care.
 - The **"Applied species"** line above the table tells you which species the values come from. If you pick another species from the list but do not press Apply, a "selection changed" warning appears.
 - **If you run Seg again, apply the species again.**
@@ -264,14 +271,14 @@ This compares FORA's estimates with your own field measurements.
 2. Open the **Stats** tab. For H, CD and DBH separately you get: **RMSE, Bias, R², paired t-test (t, p).**
 
 - The DBH comparison also needs a species to be applied.
-- **Careful:** If you run Seg again, the values you typed in are cleared and the tree IDs may change. When matching field trees to FORA trees, use the **X, Y coordinates**, not the IDs.
+- If you run Seg again, the values you typed in move to the new tree at the same position, but the tree IDs may change. When matching field trees to FORA trees, use the **X, Y coordinates**, not the IDs.
 
 ---
 
 ## 11. Transect (T)
 
-1. Be in **2D** view.
-2. In the **T** tab, press **Draw**.
+1. Open the **T** tab (the view switches to 2D).
+2. Press **Draw**.
 3. Click two points on the map.
 
 A vertical cross-section along that line is drawn below the map, including a 1.3 m reference line. Press **Clear** to remove it.
@@ -284,8 +291,10 @@ A vertical cross-section along that line is drawn below the map, including a 1.3
 |---|---|---|
 | **Tree CSV** | Metrics → 📥 CSV | Every tree: height, crown measures (3 methods), coordinates, DBH, your measurements, species, biomass. Carbon columns at the end. Below the table: area metrics (if calculated) and a carbon-method block. |
 | **Area CSV** | Area → 📥 Area CSV | Area metrics |
-| **PDF report** | Metrics → 📄 PDF | Summary, statistics, height histogram and the parameters used. Area and stem density if Area was calculated; a carbon page if Calabrian pine was applied. |
+| **PDF report** | Metrics → 📄 PDF | Summary, statistics, height histogram and the parameters used, including the coordinate system (from the file, chosen by you, or "not given in the file"). Area and stem density if Area was calculated; a carbon page if Calabrian pine was applied. |
 | **Image** | Tools → Save Image | The map (fora_map.png) in 2D view, or the 3D view (fora_3d.png) in 3D |
+
+**Decimal comma:** Excel with Turkish (and most European) regional settings expects `;` between fields and a comma as the decimal mark, so a standard CSV opens in one column. Tick **Decimal comma** next to the CSV button (or under Area CSV) and both CSV files are written that way. The setting is remembered in your browser.
 
 The PDF report is in English. Turkish letters are written in simplified form (ı → i, ş → s, ğ → g).
 
@@ -313,6 +322,12 @@ Your file has more than 5 million points, so FORA thinned it (see section 1).
 
 **A LAZ will not open.**
 Reload the page and try again; the first LAZ needs a small component to be downloaded, which requires an internet connection. If it still fails, convert the file to LAS using one of the options on the start screen.
+
+**The cloud is a thin vertical line in 3D, or the extent reads 0 × 0 m.**
+The X/Y coordinates are latitude/longitude in degrees (see section 1). Convert the file to a projected system in metres, for example UTM or TUREF / TM.
+
+**The CSV opens in a single column in Excel.**
+Tick **Decimal comma** next to the CSV button and export again (see section 12).
 
 **Where does my data go?**
 Nowhere. Everything is computed in your browser.

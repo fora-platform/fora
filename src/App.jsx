@@ -3,6 +3,10 @@ import*as THREE from"three";
 
 import{parseLAS}from"./lasParser.js";
 import{getLasInfo}from"./lasInfo.js";
+import{readCRS,looksLikeDegrees,epsgName,COMMON_CRS}from"./crs.js";
+import{intensityRange,intensityLevel,buildColours,paintPoints}from"./pointColours.js";
+import{carryFieldMeasurements}from"./fieldCarry.js";
+import{toDecimalComma}from"./csvFormat.js";
 import{standCarbon,treeCarbon,CARBON_DEFAULTS}from"./carbon.js";
 import{buildInventoryPDF}from"./inventoryReport.js";
 import{isLaz,makeLazToLas}from"./lazLoader.js";
@@ -223,13 +227,15 @@ const SP=[
   {id:"pn",nameTR:"Karaçam (P. nigra)",nameEN:"Black pine (P. nigra)",ref:"Özçelik 2014",fn:(h,cd)=>{const a=23.494,b=2.397,c=0.067;if(h<=1.3||h>=a+1.3)return NaN;const inner=(h-1.3)/a;if(inner<=0||inner>=1)return NaN;const lni=-Math.log(inner)/b;if(lni<=0)return NaN;return Math.max(0,-Math.log(lni)/c);}},
   // Ercanli (2015) DOI:10.5154/R.RCHSCFA.2015.02.006 — Schnute, Kestel-Bursa
   // Assumes H_dom = max(H+1, 10) m and D_dom = 35 cm; inverse-solved numerically
-  {id:"fo",nameTR:"Kayın (F. orientalis)",nameEN:"Oriental beech (F. orientalis)",ref:"Ercanli 2015 (Kestel-Bursa)",fn:(h,cd)=>{const a=1.659,b=0.051,H0=Math.max(h+1,10),D0=35;let lo=0.1,hi=150;for(let i=0;i<40;i++){const d=(lo+hi)/2;const num=1-Math.exp(-b*d),den=1-Math.exp(-b*D0);const hPred=Math.pow(Math.pow(1.3,a)+(Math.pow(H0,a)-Math.pow(1.3,a))*num/den,1/a);if(hPred<h)lo=d;else hi=d;}return Math.max(0,(lo+hi)/2);}},
+  // hr: height range of the fitting data (Ercanli 2015, Table 1: 2.5–30.0 m); trees outside it are counted
+  {id:"fo",nameTR:"Kayın (F. orientalis)",nameEN:"Oriental beech (F. orientalis)",ref:"Ercanli 2015 (Kestel-Bursa)",hr:[2.5,30],fn:(h,cd)=>{const a=1.659,b=0.051,H0=Math.max(h+1,10),D0=35;let lo=0.1,hi=150;for(let i=0;i<40;i++){const d=(lo+hi)/2;const num=1-Math.exp(-b*d),den=1-Math.exp(-b*D0);const hPred=Math.pow(Math.pow(1.3,a)+(Math.pow(H0,a)-Math.pow(1.3,a))*num/den,1/a);if(hPred<h)lo=d;else hi=d;}return Math.max(0,(lo+hi)/2);}},
   // Carus & Akguş (2018) DOI:10.18182/tjf.338311 — Prodan 1968 rational (m8)
   // h = 1.30 + d² / (a + b·d + c·d²)
   // Tarsus region afforestation stands, n=5885 trees, Çizelge 4 (model dev dataset)
   // Verified: d=25.7 → h=8.54 (paper mean 8.4) — PHYSICALLY VALID
   // Inverse solved numerically via bisection on h
-  {id:"pp",nameTR:"Fıstıkçamı (P. pinea)",nameEN:"Stone pine (P. pinea)",ref:"Carus & Akguş 2018 (Tarsus)",fn:(h,cd)=>{
+  // hr: height range of the model-development data (Çizelge 1: 2.0–19.7 m); trees outside it are counted
+  {id:"pp",nameTR:"Fıstıkçamı (P. pinea)",nameEN:"Stone pine (P. pinea)",ref:"Carus & Akguş 2018 (Tarsus)",hr:[2,19.7],fn:(h,cd)=>{
     if(h<=1.3)return NaN;
     const a=-8.922602,b=3.254666,c=0.025050;
     // Find d such that 1.30 + d²/(a + b·d + c·d²) = h
@@ -243,7 +249,9 @@ const SP=[
     }
     return Math.max(0,(lo+hi)/2);
   }},
-  // Cimini & Salvati (2011) — Q. cerris GADA site-index model, central Italy
+  // Cimini & Salvati (2011) L'Italia Forestale e Montana 66(5):395–400, DOI:10.4129/ifm.2011.5.03
+  // Generalised h–d models for P. halepensis and Q. cerris in Sicily. Coefficients and defaults
+  // below are not yet checked against the full text, so no valid height range (hr) is set.
   // h = Hdom · [(1-exp(b1·d))^b2 / (1-exp(b1·Ddom))^b2]
   // b1=-0.046, b2=0.650; defaults Hdom=25m, Ddom=40cm for mature Mediterranean stand
   // Proxy for Turkish Q. cerris (published Turkish coefs not yet available)
@@ -284,7 +292,7 @@ const spName=(s,L)=>s?(L?s.nameTR:s.nameEN):"";
 function dlF(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(url),1000);}
 
 // --- citation ---
-const FORA_VERSION="1.9.3";
+const FORA_VERSION="1.10.0";
 const FORA_DOI="10.5281/zenodo.19546162";
 const FORA_REPO="https://github.com/fora-platform/fora";
 const FORA_PAPER_DOI="10.1016/j.softx.2026.102927";
@@ -308,18 +316,21 @@ const FORA_BIBTEX=`@article{gencal_fora_softwarex_2026,
   url       = {https://doi.org/${FORA_DOI}}
 }`;
 
+// metrics table: trees per page
+const PG=200;
+
 export default function App(){
 const[data,setData]=useState(null);const[zN,setZN]=useState(null);const[bnd,setBnd]=useState(null);const[msg,setMsg]=useState("");const[lang,setLang]=useState("EN");
 const[cc,setCC]=useState(null);const[cr,setCR]=useState(15);const[cs,setCS]=useState("circle");
 const[clp,setClp]=useState(null);const[clpZ,setClpZ]=useState(null);const[clpB,setClpB]=useState(null);
 const[segs,setSegs]=useState(null);const[met,setMet]=useState(null);const[areaMet,setAreaMet]=useState(null);const[areaErr,setAreaErr]=useState("");
-const[sel,setSel]=useState(null);const[sp,setSp]=useState("ps");const[cMode,setCMode]=useState("height");const[view,setView]=useState("2d");
+const[sel,setSel]=useState(null);const[sp,setSp]=useState("ps");const[cMode,setCMode]=useState("height");const[view,setView]=useState("3d");
 const[ptSz,setPtSz]=useState(1.5);const[ptPct,setPtPct]=useState(100);const[sCell,setSCell]=useState(0.5);const[sMinH,setSMinH]=useState(2);const[sSR,setSSR]=useState(3);
 const[vwsMode,setVwsMode]=useState(false);const[vwsPreset,setVwsPreset]=useState("pine");const[crownMode,setCrownMode]=useState("bbox");const[dtmSrc,setDtmSrc]=useState("auto");const[extDTM,setExtDTM]=useState(null);
 const[vwsCustom,setVwsCustom]=useState({mode:"linear",a:2.5,b:0.05,c:0,min:2,max:5});
 const[tab,setTab]=useState("tools");const[theme,setTheme]=useState("dark");const[pan,setPan]=useState({x:0,y:0});const[zoom,setZoom]=useState(1);
 const[tMode,setTMode]=useState(false);const[tP1,setTP1]=useState(null);const[tP2,setTP2]=useState(null);const[tData,setTData]=useState(null);
-const[lasInfo,setLasInfo]=useState(null);const[segP,setSegP]=useState(null);const[vegThr,setVegThr]=useState({g:String(VEG_THRESHOLDS.groundMax),l:String(VEG_THRESHOLDS.lowMax),m:String(VEG_THRESHOLDS.mediumMax)});const[cOpt,setCOpt]=useState({cf:String(CARBON_DEFAULTS.carbonFraction),r:String(CARBON_DEFAULTS.rootToShoot)});const[showLaz,setShowLaz]=useState(false);const[showCite,setShowCite]=useState(false);const[citeCopied,setCiteCopied]=useState(false);
+const[lasInfo,setLasInfo]=useState(null);const[crs,setCrs]=useState(null);const[crsUser,setCrsUser]=useState("");const[mPage,setMPage]=useState(0);const[csvDec,setCsvDec]=useState(()=>{try{return localStorage.getItem("fora.csvDec")==="1";}catch{return false;}});const prevMetR=useRef(null);const[segP,setSegP]=useState(null);const[vegThr,setVegThr]=useState({g:String(VEG_THRESHOLDS.groundMax),l:String(VEG_THRESHOLDS.lowMax),m:String(VEG_THRESHOLDS.mediumMax)});const[cOpt,setCOpt]=useState({cf:String(CARBON_DEFAULTS.carbonFraction),r:String(CARBON_DEFAULTS.rootToShoot)});const[showLaz,setShowLaz]=useState(false);const[showCite,setShowCite]=useState(false);const[citeCopied,setCiteCopied]=useState(false);
 const topR=useRef(null),sideR=useRef(null),transR=useRef(null),threeR=useRef(null),cleanR=useRef(null);
 const dragR=useRef({on:false,moved:false,sx:0,sy:0,px:0,py:0});
 const dR=useRef(),zR=useRef(),cR=useRef(),czR=useRef(),mR=useRef();
@@ -342,24 +353,31 @@ const IN={padding:"3px 6px",background:dk,color:tx,border:`1px solid ${bd}`,bord
 const normRange=aZ?(()=>{let mx=0;const st=Math.max(1,Math.floor(aZ.length/2000));for(let i=0;i<aZ.length;i+=st)if(aZ[i]>mx&&isFinite(aZ[i]))mx=aZ[i];return`0→${mx.toFixed(1)}m`;})():"–";
 const hasTrans=tData&&tData.length>0;
 
+// ground for a cloud: external DTM (if its elevations match the cloud) or the automatic grid minimum
+const groundFor=(pts,src,dtm)=>{if(src==="external"&&dtm){const lasB=gB(pts);let dtmMin=1/0,dtmMax=-1/0;for(let i=0;i<dtm.data.length;i++){const v=dtm.data[i];if(isFinite(v)){if(v<dtmMin)dtmMin=v;if(v>dtmMax)dtmMax=v;}}
+  const offset=Math.abs((lasB.z0+lasB.z1)/2-(dtmMin+dtmMax)/2);
+  if(offset>50)return{z:makeNorm(pts),fallback:true,msg:L?`⚠ DTM yüksekliği (${dtmMin.toFixed(0)}–${dtmMax.toFixed(0)} m) LAS verisiyle (${lasB.z0.toFixed(0)}–${lasB.z1.toFixed(0)} m) uyuşmuyor. DTM kullanılmadı — otomatik moda geçildi.`:`⚠ DTM elevation (${dtmMin.toFixed(0)}–${dtmMax.toFixed(0)} m) does not match LAS (${lasB.z0.toFixed(0)}–${lasB.z1.toFixed(0)} m). Falling back to auto mode.`};
+  return{z:normWithDTM(pts,dtm),fallback:false,msg:L?`✓ Harici DTM ile normalize edildi (offset ${offset.toFixed(1)} m)`:`✓ Normalized with external DTM (offset ${offset.toFixed(1)} m)`};}
+ return{z:makeNorm(pts),fallback:false,msg:""};};
+const degMsg=()=>L?"⚠ Koordinatlar enlem/boylam (derece) görünüyor. Mesafe, alan ve segmentasyon metre ister: dosyayı projeksiyonlu bir sisteme (ör. TUREF / TM, UTM) dönüştürüp yeniden yükleyin.":"⚠ The coordinates look like latitude/longitude (degrees). Distances, areas and segmentation need metres: convert the file to a projected system (e.g. UTM) and load it again.";
 const handleFile=useCallback(async e=>{const f=e.target.files[0];if(!f)return;
-  setMsg("Loading...");setShowLaz(false);setCC(null);setClp(null);setClpZ(null);setClpB(null);setSegs(null);setMet(null);setAreaMet(null);setAreaErr("");setSel(null);setView("2d");setZN(null);setPan({x:0,y:0});setZoom(1);setTP1(null);setTP2(null);setTData(null);cam3D.current={theta:Math.PI/4,phi:Math.PI/3.2,dist:0};
-  try{let buf=await f.arrayBuffer();let lazN=null;
+  setMsg("Loading...");setShowLaz(false);setCC(null);setClp(null);setClpZ(null);setClpB(null);setSegs(null);setMet(null);setAreaMet(null);setAreaErr("");setSel(null);setView("3d");setZN(null);setCrs(null);setCrsUser("");setMPage(0);prevMetR.current=null;setPan({x:0,y:0});setZoom(1);setTP1(null);setTP2(null);setTData(null);cam3D.current={theta:Math.PI/4,phi:Math.PI/3.2,dist:0};
+  try{let buf=await f.arrayBuffer();let lazN=null;const crsF=readCRS(buf);setCrs(crsF);
     if(isLaz(f.name,buf)){setMsg(L?"LAZ açılıyor...":"Decompressing LAZ...");await new Promise(r=>setTimeout(r,30));
       try{const r=await lazToLas(buf);buf=r.buffer;lazN=r.originalCount;}
       catch(err){console.error(err);setShowLaz(true);throw new Error((L?"LAZ açılamadı: ":"Could not open LAZ: ")+err.message);}}
-    const pts=parseLAS(buf);if(lazN!=null){pts.nOrig=lazN;pts.format="LAZ";}setData(pts);setLasInfo({...getLasInfo(pts),fileName:f.name});setBnd(gB(pts));setMsg(L?"Normalize...":"Normalizing...");await new Promise(r=>setTimeout(r,30));
-    if(dtmSrc==="external"&&extDTM){
-      // DTM elevation sanity check
-      const lasB=gB(pts);let dtmMin=1/0,dtmMax=-1/0;for(let i=0;i<extDTM.data.length;i++){const v=extDTM.data[i];if(isFinite(v)){if(v<dtmMin)dtmMin=v;if(v>dtmMax)dtmMax=v;}}
-      const lasMid=(lasB.z0+lasB.z1)/2,dtmMid=(dtmMin+dtmMax)/2,offset=Math.abs(lasMid-dtmMid);
-      if(offset>50){setMsg(L?`⚠ DTM yüksekliği (${dtmMin.toFixed(0)}–${dtmMax.toFixed(0)} m) LAS verisiyle (${lasB.z0.toFixed(0)}–${lasB.z1.toFixed(0)} m) uyuşmuyor. DTM kullanılmadı — otomatik moda geçildi.`:`⚠ DTM elevation (${dtmMin.toFixed(0)}–${dtmMax.toFixed(0)} m) does not match LAS (${lasB.z0.toFixed(0)}–${lasB.z1.toFixed(0)} m). Falling back to auto mode.`);
-        setZN(makeNorm(pts));setDtmSrc("auto");}
-      else{setZN(normWithDTM(pts,extDTM));setMsg(L?`✓ Harici DTM ile normalize edildi (offset ${offset.toFixed(1)} m)`:`✓ Normalized with external DTM (offset ${offset.toFixed(1)} m)`);}
-    }
-    else{setZN(makeNorm(pts));setMsg("");}
+    const pts=parseLAS(buf);if(lazN!=null){pts.nOrig=lazN;pts.format="LAZ";}const info={...getLasInfo(pts,{epsg:crsF?.epsg}),fileName:f.name};setData(pts);setLasInfo(info);setBnd(gB(pts));setMsg(L?"Normalize...":"Normalizing...");await new Promise(r=>setTimeout(r,30));
+    const g=groundFor(pts,dtmSrc,extDTM);setZN(g.z);if(g.fallback)setDtmSrc("auto");setMsg(g.msg);
+    if(looksLikeDegrees(info,crsF))setMsg(degMsg());
     setTab("tools");
   }catch(err){setMsg("⚠ "+err.message);}},[L,dtmSrc,extDTM]);
+// apply the ground setting to the loaded file; segmentation must then be run again (field measurements are carried over)
+const applyGround=useCallback((src,dtm)=>{const pts=dR.current;if(!pts)return;const g=groundFor(pts,src,dtm);if(g.fallback)setDtmSrc("auto");
+  const hadSeg=!!mR.current;if(mR.current)prevMetR.current=mR.current;
+  setZN(g.z);setSegs(null);setMet(null);setAreaMet(null);setAreaErr("");setSel(null);setTData(null);if(cMode==="segment")setCMode("height");
+  if(cR.current&&cc){const{pts:cp,zN:cz}=clipP(pts,g.z,cc.x,cc.y,cr,cs);setClp(cp);setClpZ(cz);setClpB(gB(cp));}
+  const base=g.msg||(L?"✓ Otomatik zemin uygulandı.":"✓ Automatic ground applied.");
+  setMsg(base+(hadSeg?(/[.!]$/.test(base)?" ":". ")+(L?"Segmentasyonu yeniden çalıştırın; saha ölçümleri yeni ağaçlara taşınır.":"Run segmentation again; field measurements are carried over to the new trees."):""));},[L,cc,cr,cs,cMode,dtmSrc]);
 const handleDTM=useCallback(async e=>{const f=e.target.files[0];if(!f)return;setMsg(L?"DTM yükleniyor...":"Loading DTM...");
   try{const name=f.name.toLowerCase();let dtm=null;
     if(name.endsWith(".tif")||name.endsWith(".tiff")){const buf=await f.arrayBuffer();dtm=await parseGeoTIFF(buf);}
@@ -368,9 +386,10 @@ const handleDTM=useCallback(async e=>{const f=e.target.files[0];if(!f)return;set
     else{setMsg(L?"⚠ Desteklenmeyen DTM formatı (.tif/.asc/.txt/.xyz/.csv)":"⚠ Unsupported DTM format (.tif/.asc/.txt/.xyz/.csv)");return;}
     if(!dtm){setMsg(L?"⚠ DTM okunamadı":"⚠ DTM parsing failed");return;}
     setExtDTM(dtm);setDtmSrc("external");setMsg(L?`✓ DTM yüklendi (${dtm.w}×${dtm.h} hücre)`:`✓ DTM loaded (${dtm.w}×${dtm.h} cells)`);
-  }catch(err){setMsg("⚠ DTM: "+err.message);}},[L]);
+    if(dR.current)applyGround("external",dtm);
+  }catch(err){setMsg("⚠ DTM: "+err.message);}},[L,applyGround]);
 const hClip=useCallback(()=>{if(!data||!cc||!zN)return;const{pts:cp,zN:cz}=clipP(data,zN,cc.x,cc.y,cr,cs);if(!cp.x.length){setMsg("No points!");return;}setClp(cp);setClpZ(cz);setClpB(gB(cp));setSegs(null);setMet(null);setAreaMet(null);setAreaErr("");setPan({x:0,y:0});setZoom(1);},[data,zN,cc,cr,cs]);
-const hSeg=useCallback(()=>{const pts=cR.current||dR.current,za=czR.current||zR.current;if(!pts||!za)return;setMsg(L?"Segmentasyon...":"Segmenting...");setTimeout(()=>{const cCoef=vwsPreset==="custom"?customVWS(vwsCustom):null;const s=runSeg(pts,za,sCell,sMinH,sSR,vwsMode,vwsPreset,cCoef);setSegs(s);setCMode("segment");setMet(makeMet(pts,za,s.labels,s.count,crownMode));setSegP({cell:sCell,minH:sMinH,sr:sSR,vws:vwsMode,preset:vwsPreset,custom:vwsPreset==="custom"?{...vwsCustom}:null,crown:crownMode});setAreaMet(null);setAreaErr("");setMsg("");setTab("metrics");},50);},[sCell,sMinH,sSR,vwsMode,vwsPreset,vwsCustom,crownMode,L]);
+const hSeg=useCallback(()=>{const pts=cR.current||dR.current,za=czR.current||zR.current;if(!pts||!za)return;setMsg(L?"Segmentasyon...":"Segmenting...");setTimeout(()=>{const cCoef=vwsPreset==="custom"?customVWS(vwsCustom):null;const s=runSeg(pts,za,sCell,sMinH,sSR,vwsMode,vwsPreset,cCoef);setSegs(s);setCMode("segment");const nm=makeMet(pts,za,s.labels,s.count,crownMode),cf=carryFieldMeasurements(mR.current||prevMetR.current,nm);prevMetR.current=null;setMet(cf.met);setMPage(0);setSel(null);setSegP({cell:sCell,minH:sMinH,sr:sSR,vws:vwsMode,preset:vwsPreset,custom:vwsPreset==="custom"?{...vwsCustom}:null,crown:crownMode});setAreaMet(null);setAreaErr("");setMsg(cf.carried||cf.lost?(L?`✓ ${cf.carried} ağacın saha ölçümü (H₂, CD₂, DBH₂) yeni ağaçlara taşındı${cf.lost?`; ${cf.lost} ağaç eşleşmedi (yakınında yeni ağaç yok)`:""}.`:`✓ Field measurements (H₂, CD₂, DBH₂) of ${cf.carried} tree${cf.carried===1?"":"s"} carried over to the new trees${cf.lost?`; ${cf.lost} tree${cf.lost===1?"":"s"} had no new tree nearby`:""}.`):"");setTab("metrics");},50);},[sCell,sMinH,sSR,vwsMode,vwsPreset,vwsCustom,crownMode,L]);
 const hArea=useCallback(()=>{const pts=cR.current||dR.current,za=czR.current||zR.current,m=mR.current;
 // pass ROI geometry so density uses the true area, not the bounding box
 const roi=(clp&&cc)?{shape:cs,r:cr}:null;
@@ -380,19 +399,23 @@ const cfIn=parseFloat(cOpt.cf),rIn=parseFloat(cOpt.r),cfOk=cfIn>0&&cfIn<=1,rOk=r
 const cfV=cfOk?cfIn:CARBON_DEFAULTS.carbonFraction,rV=rOk?rIn:CARBON_DEFAULTS.rootToShoot;
 const carb=useMemo(()=>met&&met.some(m=>m.bm_total>0)?standCarbon(met,{carbonFraction:cfV,rootToShoot:rV,areaHa:areaMet?areaMet.area/10000:null}):null,[met,cfV,rV,areaMet]);
 const hSp=useCallback(()=>{if(!met)return;const s=SP.find(x=>x.id===sp);const bioKey=sp.startsWith("pb")?"pb":null;const bio=bioKey?BIOMASS[bioKey]:null;setMet(prev=>prev.map(m=>{const d=s?s.fn(m.h,m.cd):null;const bioOut=(bio&&d&&d>0&&m.h>0)?{bm_total:bio.total(d,m.h),bm_stem:bio.stem(d,m.h),bm_branch:bio.branches(d,m.h),bm_bark:bio.bark(d,m.h),bm_needle:bio.needles(d,m.h)}:{bm_total:null,bm_stem:null,bm_branch:null,bm_bark:null,bm_needle:null};return{...m,dbhModel:d,species:s?.nameEN,speciesId:s?.id,...bioOut};}));},[met,sp]);
-const hCSV=useCallback(()=>{if(!met)return;const cr=m=>{if(!(m.bm_total>0))return",,";const c=treeCarbon(m.bm_total,{carbonFraction:cfV,rootToShoot:rV});return c.bgbKg.toFixed(1)+","+c.carbonKg.toFixed(1)+","+c.co2eqKg.toFixed(1);};let csv="ID,H_auto,CD_auto,CPA,CD_bbox,CD_convex,CD_concave,CPA_bbox,CPA_convex,CPA_concave,CrownMethod,CenterX,CenterY,DBH_model,H_manual,CD_manual,DBH_manual,Species,Biomass_total_kg,Biomass_stem_kg,Biomass_branch_kg,Biomass_bark_kg,Biomass_needle_kg,Points,BGB_kg,Carbon_kgC,CO2eq_kg\n";csv+=met.map(m=>`${m.id},${m.h.toFixed(2)},${m.cd.toFixed(2)},${m.cpa.toFixed(2)},${m.cdBbox?.toFixed(2)||""},${m.cdConvex?.toFixed(2)||""},${m.cdConcave?.toFixed(2)||""},${m.cpaBbox?.toFixed(2)||""},${m.cpaConvex?.toFixed(2)||""},${m.cpaConcave?.toFixed(2)||""},${m.crownMethod||""},${m.cx.toFixed(2)},${m.cy.toFixed(2)},${Number.isFinite(m.dbhModel)?m.dbhModel.toFixed(1):""},${m.hManual||""},${m.cdManual||""},${m.dbhManual||""},${m.species||""},${m.bm_total?.toFixed(2)||""},${m.bm_stem?.toFixed(2)||""},${m.bm_branch?.toFixed(2)||""},${m.bm_bark?.toFixed(2)||""},${m.bm_needle?.toFixed(2)||""},${m.cnt},${cr(m)}`).join("\n");if(areaMet)csv+="\n\nAREA_METRICS\n"+Object.entries(areaMet).map(([k,v])=>`${k},${typeof v==="number"?v.toFixed(3):v}`).join("\n");if(carb)csv+="\n\nCARBON_ESTIMATE\n"+[["status","estimated (IPCC methodology) - not validated with field measurements"],["agb_source","Sönmez et al. 2016 (Pinus brutia)"],["coefficients_source","IPCC 2006 Guidelines Vol.4"],["root_to_shoot",rV],["carbon_fraction",cfV],["co2_ratio","44/12 (3.6667)"],["trees_with_biomass",carb.treesWithBiomass],["trees_total",met.length],["agb_t",carb.agb_t.toFixed(3)],["bgb_t",carb.bgb_t.toFixed(3)],["carbon_tC",carb.carbon_tC.toFixed(3)],["co2eq_tCO2",carb.co2eq_tCO2.toFixed(3)]].map(([k,v])=>k+","+v).join("\n");dlF(new Blob(["\uFEFF"+csv],{type:"text/csv"}),"fora_tree_metrics.csv");},[met,areaMet,carb,cfV,rV]);
+// CSV: standard (comma, decimal point) or, for Excel with Turkish/European settings, ";" and a decimal comma
+const csvOut=useCallback(t=>csvDec?toDecimalComma(t):t,[csvDec]);
+useEffect(()=>{try{localStorage.setItem("fora.csvDec",csvDec?"1":"0");}catch{}},[csvDec]);
+const hCSV=useCallback(()=>{if(!met)return;const cr=m=>{if(!(m.bm_total>0))return",,";const c=treeCarbon(m.bm_total,{carbonFraction:cfV,rootToShoot:rV});return c.bgbKg.toFixed(1)+","+c.carbonKg.toFixed(1)+","+c.co2eqKg.toFixed(1);};let csv="ID,H_auto,CD_auto,CPA,CD_bbox,CD_convex,CD_concave,CPA_bbox,CPA_convex,CPA_concave,CrownMethod,CenterX,CenterY,DBH_model,H_manual,CD_manual,DBH_manual,Species,Biomass_total_kg,Biomass_stem_kg,Biomass_branch_kg,Biomass_bark_kg,Biomass_needle_kg,Points,BGB_kg,Carbon_kgC,CO2eq_kg\n";csv+=met.map(m=>`${m.id},${m.h.toFixed(2)},${m.cd.toFixed(2)},${m.cpa.toFixed(2)},${m.cdBbox?.toFixed(2)||""},${m.cdConvex?.toFixed(2)||""},${m.cdConcave?.toFixed(2)||""},${m.cpaBbox?.toFixed(2)||""},${m.cpaConvex?.toFixed(2)||""},${m.cpaConcave?.toFixed(2)||""},${m.crownMethod||""},${m.cx.toFixed(2)},${m.cy.toFixed(2)},${Number.isFinite(m.dbhModel)?m.dbhModel.toFixed(1):""},${m.hManual||""},${m.cdManual||""},${m.dbhManual||""},${m.species||""},${m.bm_total?.toFixed(2)||""},${m.bm_stem?.toFixed(2)||""},${m.bm_branch?.toFixed(2)||""},${m.bm_bark?.toFixed(2)||""},${m.bm_needle?.toFixed(2)||""},${m.cnt},${cr(m)}`).join("\n");if(areaMet)csv+="\n\nAREA_METRICS\n"+Object.entries(areaMet).map(([k,v])=>`${k},${typeof v==="number"?v.toFixed(3):v}`).join("\n");if(carb)csv+="\n\nCARBON_ESTIMATE\n"+[["status","estimated (IPCC methodology) - not validated with field measurements"],["agb_source","Sönmez et al. 2016 (Pinus brutia)"],["coefficients_source","IPCC 2006 Guidelines Vol.4"],["root_to_shoot",rV],["carbon_fraction",cfV],["co2_ratio","44/12 (3.6667)"],["trees_with_biomass",carb.treesWithBiomass],["trees_total",met.length],["agb_t",carb.agb_t.toFixed(3)],["bgb_t",carb.bgb_t.toFixed(3)],["carbon_tC",carb.carbon_tC.toFixed(3)],["co2eq_tCO2",carb.co2eq_tCO2.toFixed(3)]].map(([k,v])=>k+","+v).join("\n");dlF(new Blob([csvOut("\uFEFF"+csv)],{type:"text/csv"}),"fora_tree_metrics.csv");},[met,areaMet,carb,cfV,rV,csvOut]);
 const hPDF=useCallback(async()=>{if(!met)return;setMsg(L?"PDF hazırlanıyor...":"Building PDF...");
 try{const{jsPDF}=await import("jspdf");
 const ap=SP.find(s=>s.id===met.find(m=>m.speciesId)?.speciesId);
 const CROWN={bbox:"bounding box",convex:"convex hull",concave:"concave hull"};
 const win=segP?(segP.vws?(segP.custom?`variable window, custom ${segP.custom.mode} (a=${segP.custom.a}, b=${segP.custom.b}${segP.custom.mode==="quad"?`, c=${segP.custom.c}`:`, ${segP.custom.min}-${segP.custom.max} m`})`:`variable window, ${VWS[segP.preset]?.name||segP.preset}`):`fixed search radius ${segP.sr} m`):null;
-const methodLines=[segP?`Segmentation: CHM cell ${segP.cell} m, min. tree height ${segP.minH} m, ${win}; crown outline: ${CROWN[segP.crown]||segP.crown}`:null,`Ground: ${dtmSrc==="external"?"external DTM":"automatic (grid min-Z)"}`].filter(Boolean);
+const crsLine=crs?.epsg||crs?.name?`Coordinate system: ${crs.epsg?`EPSG:${crs.epsg}`:""}${crs.name?` ${crs.name}`:""} (from the file)`:crsUser.trim()?`Coordinate system: EPSG:${crsUser.trim()}${epsgName(crsUser.trim())?` ${epsgName(crsUser.trim())}`:""} (set by the user; the file gives none)`:"Coordinate system: not given in the file";
+const methodLines=[segP?`Segmentation: CHM cell ${segP.cell} m, min. tree height ${segP.minH} m, ${win}; crown outline: ${CROWN[segP.crown]||segP.crown}`:null,`Ground: ${dtmSrc==="external"?"external DTM":"automatic (grid min-Z)"}`,crsLine].filter(Boolean);
 const AREA_SRC={circle:"clip circle",rect:"clip rectangle",bbox:"bounding box"};
 const base=(lasInfo?.fileName||"").replace(/\.(las|laz)$/i,"");
 const doc=buildInventoryPDF(met,{projectName:base||"FORA inventory",fileName:lasInfo?.fileName,areaHa:areaMet?areaMet.area/10000:null,areaSource:areaMet?AREA_SRC[areaMet.area_source]:null,species:ap?`${ap.nameEN}, ${ap.ref}`:null,methodLines,carbon:carb},jsPDF);
 doc.save(`${base||"fora"}_inventory.pdf`);setMsg("");}
-catch(err){console.error(err);setMsg((L?"⚠ PDF oluşturulamadı: ":"⚠ PDF failed: ")+err.message);}},[met,lasInfo,areaMet,carb,segP,dtmSrc,L]);
-const hAreaCSV=useCallback(()=>{if(!areaMet)return;let csv="Metric,Value\n";Object.entries(areaMet).forEach(([k,v])=>{csv+=`${k},${typeof v==="number"?v.toFixed(4):v}\n`;});dlF(new Blob(["\uFEFF"+csv],{type:"text/csv"}),"fora_area_metrics.csv");},[areaMet]);
+catch(err){console.error(err);setMsg((L?"⚠ PDF oluşturulamadı: ":"⚠ PDF failed: ")+err.message);}},[met,lasInfo,areaMet,carb,segP,dtmSrc,L,crs,crsUser]);
+const hAreaCSV=useCallback(()=>{if(!areaMet)return;let csv="Metric,Value\n";Object.entries(areaMet).forEach(([k,v])=>{csv+=`${k},${typeof v==="number"?v.toFixed(4):v}\n`;});dlF(new Blob([csvOut("\uFEFF"+csv)],{type:"text/csv"}),"fora_area_metrics.csv");},[areaMet,csvOut]);
 const hImg=useCallback(()=>{if(view==="3d"){const el=threeR.current;if(!el)return;const wc=el.querySelector("canvas");if(!wc)return;try{const url=wc.toDataURL("image/png");const a=document.createElement("a");a.href=url;a.download="fora_3d.png";document.body.appendChild(a);a.click();document.body.removeChild(a);}catch(err){setMsg("Export failed");}
 }else{const cv=topR.current;if(!cv)return;const W=cv.width,H=cv.height;const tmp=document.createElement("canvas");tmp.width=W;tmp.height=H;const ctx=tmp.getContext("2d");ctx.drawImage(cv,0,0);
 const m=mR.current;if(m&&m.length>0&&cv._tr){const{oX,oY,sc,xMn,yMn}=cv._tr;const isDk=theme==="dark";ctx.font="bold 16px monospace";ctx.textAlign="center";ctx.textBaseline="middle";
@@ -402,6 +425,19 @@ const uMet=useCallback((id,f,v)=>{setMet(prev=>prev.map(m=>m.id===id?{...m,[f]:v
 const hReset=()=>{setClp(null);setClpZ(null);setClpB(null);setSegs(null);setMet(null);setAreaMet(null);setAreaErr("");setCC(null);setSel(null);setCMode("height");setPan({x:0,y:0});setZoom(1);setTP1(null);setTP2(null);setTData(null);};
 const cSt=useCallback(pairs=>{if(!pairs||pairs.length<3)return null;const n=pairs.length,df=n-1,diffs=pairs.map(p=>p.a-p.b),mD=diffs.reduce((s,v)=>s+v,0)/n,rmse=Math.sqrt(diffs.reduce((s,v)=>s+v*v,0)/n);const mA=pairs.reduce((s,p)=>s+p.a,0)/n,mB=pairs.reduce((s,p)=>s+p.b,0)/n;let sAB=0,sAA=0,sBB=0;pairs.forEach(p=>{sAB+=(p.a-mA)*(p.b-mB);sAA+=(p.a-mA)**2;sBB+=(p.b-mB)**2;});const r2=sAA>0&&sBB>0?(sAB/(Math.sqrt(sAA)*Math.sqrt(sBB)))**2:0;const se=Math.sqrt(diffs.reduce((s,v)=>s+(v-mD)**2,0)/(n*(n-1)));const ts=se>0?mD/se:0;const ax=Math.abs(ts),tt=1/(1+.2316419*ax),nd=.3989422804*Math.exp(-ax*ax/2),pt=nd*tt*(.3193815+tt*(-.3565638+tt*(1.781478+tt*(-1.821256+tt*1.330274)))),cf=df<30?1+1/(4*df)+(1+2*ax*ax)/(16*df*df):1,pv=Math.min(1,2*pt*cf);return{n,rmse:rmse.toFixed(2),bias:mD.toFixed(2),r2:r2.toFixed(3),t:ts.toFixed(2),p:pv<.001?"<0.001":pv.toFixed(3)};},[]); 
 
+useEffect(()=>{if(sel==null||!met)return;const k=met.findIndex(m=>m.id===sel);if(k>=0){const p=Math.floor(k/PG);if(p!==mPage)setMPage(p);}},[sel]);// eslint-disable-line react-hooks/exhaustive-deps
+// point colours, computed once per colour mode (2D writes them straight into the canvas image)
+const iRng=useMemo(()=>aP?intensityRange(aP.intensity):null,[aP]);
+const ptCol=useMemo(()=>{if(!aP||!aB)return null;const bg=theme==="dark"?[0x15,0x1a,0x22]:[0xdd,0xdd,0xdd];
+const CLr=CL.map(h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]),f=c=>[c[0]*255|0,c[1]*255|0,c[2]*255|0];
+const col=i=>{if(cMode==="rgb"&&aP.hasRGB)return[aP.r[i],aP.g[i],aP.b[i]];
+if(cMode==="segment"&&segs){const l=segs.labels[i];return l<=0?bg:CLr[(l-1)%CLr.length];}
+if(cMode==="normalized"&&aZ)return f(hC(Math.min(1,aZ[i]/30)));
+if(cMode==="intensity"){const v=Math.round(255*intensityLevel(aP.intensity[i],iRng));return[v,v,v];}
+if(cMode==="classification")return f(clsCol(aP.classification[i]));
+if(cMode==="veglayer"&&aZ){const c=LAYER_COLOURS[layerOf(aZ[i],vT)];return[c[0],c[1],c[2]];}
+return f(hC(aB.z1===aB.z0?.5:(aP.z[i]-aB.z0)/(aB.z1-aB.z0)));};
+return buildColours(aP.x.length,col,sel!==null&&segs?i=>segs.labels[i]!==sel&&segs.labels[i]>0:null);},[aP,aB,aZ,cMode,segs,sel,theme,iRng,vT]);
 // --- draw 2D (topR size stays fixed) ---
 const draw2D=useCallback(()=>{if(!aP||!aB)return;
 const drawC=(cv,isTop)=>{if(!cv||!cv.offsetWidth)return;const ctx=cv.getContext("2d");const W=cv.width=cv.offsetWidth*2,H=cv.height=cv.offsetHeight*2;ctx.fillStyle=dk;ctx.fillRect(0,0,W,H);
@@ -416,16 +452,7 @@ const sbM=nS(rX/zoom),sbPx=sbM*sc;ctx.fillStyle=ac;ctx.fillRect(W-sbPx-20,H-16,s
 // reference heights are only meaningful above the ground, so they are drawn in that view only
 if(!isTop&&zH){[1.3,5,10,15,20,25,30].forEach(hv=>{if(hv>rY)return;const py=oY-hv*sc;if(py<0||py>H)return;ctx.strokeStyle=hv===1.3?"#f5920066":"#22d3ee22";ctx.lineWidth=hv===1.3?2:1;ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(W,py);ctx.stroke();ctx.fillStyle=hv===1.3?"#f59200":"#22d3ee66";ctx.font="18px monospace";ctx.fillText(`${hv}m`,W-56,py-4);});}
 const mx=Math.floor(5e5*(ptPct/100)),st=aP.x.length>mx?Math.ceil(aP.x.length/mx):1;
-for(let i=0;i<aP.x.length;i+=st){const px=oX+(xA[i]-xMn)*sc,py=oY-(yA[i]-yMn)*sc;if(px<-5||px>W+5||py<-5||py>H+5)continue;
-if(sel!==null&&segs&&segs.labels[i]!==sel&&segs.labels[i]>0){ctx.fillStyle=theme==="dark"?"#151a22":"#e8e8e8";ctx.fillRect(px,py,ptSz*.7,ptSz*.7);continue;}
-if(cMode==="rgb"&&aP.hasRGB)ctx.fillStyle=`rgb(${aP.r[i]},${aP.g[i]},${aP.b[i]})`;
-else if(cMode==="segment"&&segs){const l=segs.labels[i];ctx.fillStyle=l<=0?(theme==="dark"?"#151a22":"#ddd"):CL[(l-1)%CL.length];}
-else if(cMode==="normalized"&&aZ){const t=Math.min(1,aZ[i]/30);const[cr2,cg,cb]=hC(t);ctx.fillStyle=`rgb(${cr2*255|0},${cg*255|0},${cb*255|0})`;}
-else if(cMode==="intensity"){const v=Math.min(255,aP.intensity[i]);ctx.fillStyle=`rgb(${v},${v},${v})`;}
-else if(cMode==="classification"){const[cr2,cg,cb]=clsCol(aP.classification[i]);ctx.fillStyle=`rgb(${cr2*255|0},${cg*255|0},${cb*255|0})`;}
-else if(cMode==="veglayer"&&aZ){const c=LAYER_COLOURS[layerOf(aZ[i],vT)];ctx.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`;}
-else{const t=aB.z1===aB.z0?.5:(aP.z[i]-aB.z0)/(aB.z1-aB.z0);const[cr2,cg,cb]=hC(t);ctx.fillStyle=`rgb(${cr2*255|0},${cg*255|0},${cb*255|0})`;}
-ctx.fillRect(px,py,ptSz,ptSz);}
+if(ptCol){const img=ctx.getImageData(0,0,W,H);paintPoints(img,W,H,aP.x.length,st,i=>oX+(xA[i]-xMn)*sc,i=>oY-(yA[i]-yMn)*sc,ptCol,Math.max(1,Math.round(ptSz)),theme==="dark"?[0x15,0x1a,0x22]:[0xe8,0xe8,0xe8],Math.max(1,Math.round(ptSz*.7)));ctx.putImageData(img,0,0);}
 if(!clp&&cc&&isTop){const cx2=oX+(cc.x-xMn)*sc,cy2=oY-(cc.y-yMn)*sc,r2=cr*sc;ctx.shadowColor="#00ffff";ctx.shadowBlur=12;ctx.strokeStyle="#00ffff";ctx.lineWidth=3;ctx.setLineDash([8,4]);ctx.beginPath();if(cs==="circle")ctx.arc(cx2,cy2,r2,0,Math.PI*2);else ctx.rect(cx2-r2,cy2-r2,r2*2,r2*2);ctx.stroke();ctx.setLineDash([]);ctx.shadowBlur=0;ctx.fillStyle="#00ffff";ctx.beginPath();ctx.arc(cx2,cy2,6,0,Math.PI*2);ctx.fill();ctx.font="bold 14px monospace";ctx.fillText(`r=${cr}m`,cx2+10,cy2-10);}
 if(tP1&&isTop){const ax=oX+(tP1.x-xMn)*sc,ay=oY-(tP1.y-yMn)*sc;ctx.fillStyle="#ff6384";ctx.beginPath();ctx.arc(ax,ay,6,0,Math.PI*2);ctx.fill();ctx.font="bold 24px monospace";ctx.fillText("A",ax-26,ay-10);
 if(tP2){const bx=oX+(tP2.x-xMn)*sc,by=oY-(tP2.y-yMn)*sc;ctx.strokeStyle="#ff6384";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();ctx.fillStyle="#ff6384";ctx.beginPath();ctx.arc(bx,by,6,0,Math.PI*2);ctx.fill();ctx.font="bold 24px monospace";ctx.fillText("B",bx+10,by-10);const d=Math.sqrt((tP2.x-tP1.x)**2+(tP2.y-tP1.y)**2);ctx.font="bold 22px monospace";ctx.fillText(`${d.toFixed(1)} m`,(ax+bx)/2+8,(ay+by)/2-12);}}
@@ -450,7 +477,7 @@ ctx.beginPath();for(let i=0;i<sorted.length;i++){const x=gx0+sorted[i].dist*sx,y
 for(const p of tData){const px=gx0+p.dist*sx,py=gy0-p.zN*sz,t=mZ>0?p.zN/mZ:0;const[r,g,b2]=hC(t);ctx.fillStyle=`rgb(${r*255|0},${g*255|0},${b2*255|0})`;ctx.fillRect(px-1.5,py-1.5,3,3);}
 if(mZ>1.3){const y=gy0-1.3*sz;ctx.strokeStyle="#f59200aa";ctx.lineWidth=2;ctx.setLineDash([8,8]);ctx.beginPath();ctx.moveTo(gx0,y);ctx.lineTo(gx1,y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#f59200";ctx.font="18px monospace";ctx.fillText("1.3 m",gx1+6,y+6);}
 ctx.fillStyle=ac;ctx.font="bold 22px monospace";ctx.fillText(L?`Kesit A→B: ${mD2.toFixed(1)} m | en yüksek ${mZ.toFixed(1)} m | ${tData.length} nokta | yükseklik: zeminden`:`Transect A→B: ${mD2.toFixed(1)} m | max ${mZ.toFixed(1)} m | ${tData.length} pts | height above ground`,gx0,28);}
-},[aP,aB,aZ,cc,cr,cs,cMode,segs,ptSz,ptPct,clp,sel,pan,zoom,theme,dk,txD,tP1,tP2,tData,vT,L,ac,zH,nzMax]);
+},[aP,aB,aZ,cc,cr,cs,cMode,segs,ptSz,ptPct,clp,sel,pan,zoom,theme,dk,txD,tP1,tP2,tData,vT,L,ac,zH,nzMax,ptCol]);
 useEffect(()=>{if(view==="2d")draw2D();},[draw2D,view]);
 // Redraw the 2D canvases when their on-screen size changes (transect panel opening or
 // closing, window resize). A canvas keeps the resolution it was last drawn at, so without
@@ -481,7 +508,7 @@ if(!isSel){col[j*3]=.05;col[j*3+1]=.05;col[j*3+2]=.07;j++;continue;}
 if(cMode==="rgb"&&aP.hasRGB){col[j*3]=aP.r[i]/255;col[j*3+1]=aP.g[i]/255;col[j*3+2]=aP.b[i]/255;}
 else if(cMode==="segment"&&segs){const l=segs.labels[i];if(l<=0){col[j*3]=.06;col[j*3+1]=.07;col[j*3+2]=.09;}else{const h=CL[(l-1)%CL.length];col[j*3]=parseInt(h.slice(1,3),16)/255;col[j*3+1]=parseInt(h.slice(3,5),16)/255;col[j*3+2]=parseInt(h.slice(5,7),16)/255;}}
 else if(cMode==="normalized"&&aZ){const t=Math.min(1,aZ[i]/30);const[r,g,b2]=hC(t);col[j*3]=r;col[j*3+1]=g;col[j*3+2]=b2;}
-else if(cMode==="intensity"){const v=Math.min(1,aP.intensity[i]/255);col[j*3]=v;col[j*3+1]=v;col[j*3+2]=v;}
+else if(cMode==="intensity"){const v=intensityLevel(aP.intensity[i],iRng);col[j*3]=v;col[j*3+1]=v;col[j*3+2]=v;}
 else if(cMode==="classification"){const[r2,g2,b3]=clsCol(aP.classification[i]);col[j*3]=r2;col[j*3+1]=g2;col[j*3+2]=b3;}
 else if(cMode==="veglayer"&&aZ){const c=LAYER_COLOURS[layerOf(aZ[i],vT)];col[j*3]=c[0]/255;col[j*3+1]=c[1]/255;col[j*3+2]=c[2]/255;}
 else{const t=aB.z1===aB.z0?.5:(aP.z[i]-aB.z0)/(aB.z1-aB.z0);const[r,g,b2]=hC(t);col[j*3]=r;col[j*3+1]=g;col[j*3+2]=b2;}j++;}
@@ -544,7 +571,7 @@ const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(()=>{const w=el.
 let aId;const an=()=>{aId=requestAnimationFrame(an);if(dirty){ren.render(scene,cam);dirty=false;}};an();
 cleanR.current=()=>{cancelAnimationFrame(aId);if(ro)ro.disconnect();ctl3D.current=null;evs.forEach(([k,f])=>dE.removeEventListener(k,f));dE.removeEventListener("wheel",oW);
 geom.dispose();mat.dispose();disp.forEach(d=>d.dispose());ren.dispose();try{ren.forceContextLoss();}catch(_){}if(el.contains(dE))el.removeChild(dE);};
-return()=>{if(cleanR.current){cleanR.current();cleanR.current=null;}};},[view,aP,aB,aZ,cMode,segs,sel,ptSz,ptPct,theme,vT,axes3D,L,ac,zH,nzMax]);
+return()=>{if(cleanR.current){cleanR.current();cleanR.current=null;}};},[view,aP,aB,aZ,cMode,segs,sel,ptSz,ptPct,theme,vT,axes3D,L,ac,zH,nzMax,iRng]);
 
 // --- mouse ---
 const handleMouse=useCallback((e,act)=>{const c=topR.current;if(!c||!c._tr)return;const rect=c.getBoundingClientRect();
@@ -567,8 +594,8 @@ if(!data)return(
 {L?"LAS / LAZ Dosyası Yükle":"Load LAS / LAZ File"}<input type="file" accept=".las,.laz" onChange={handleFile} style={{display:"none"}}/></label>
 <div style={{padding:10,background:pn2,border:`1px solid ${bd}`,borderRadius:6,maxWidth:380,marginTop:4}}>
 <div style={{fontSize:10,fontWeight:700,color:txM,marginBottom:6,letterSpacing:.5}}>{L?"YER MODELİ (OPSİYONEL)":"GROUND MODEL (OPTIONAL)"}</div>
-<label style={{fontSize:10,color:tx,display:"flex",alignItems:"center",gap:4,marginBottom:3,cursor:"pointer"}}><input type="radio" name="dtmSrcL" checked={dtmSrc==="auto"} onChange={()=>setDtmSrc("auto")} style={{margin:0}}/>{L?"Otomatik (grid min-Z)":"Auto (grid min-Z)"}</label>
-<label style={{fontSize:10,color:tx,display:"flex",alignItems:"center",gap:4,marginBottom:3,cursor:"pointer"}}><input type="radio" name="dtmSrcL" checked={dtmSrc==="external"} onChange={()=>setDtmSrc("external")} style={{margin:0}}/>{L?"Harici DTM yükle":"External DTM"}</label>
+<label style={{fontSize:10,color:tx,display:"flex",alignItems:"center",gap:4,marginBottom:3,cursor:"pointer"}}><input type="radio" name="dtmSrcL" checked={dtmSrc==="auto"} onChange={()=>{setDtmSrc("auto");applyGround("auto",null);}} style={{margin:0}}/>{L?"Otomatik (grid min-Z)":"Auto (grid min-Z)"}</label>
+<label style={{fontSize:10,color:tx,display:"flex",alignItems:"center",gap:4,marginBottom:3,cursor:"pointer"}}><input type="radio" name="dtmSrcL" checked={dtmSrc==="external"} onChange={()=>{setDtmSrc("external");if(extDTM)applyGround("external",extDTM);}} style={{margin:0}}/>{L?"Harici DTM yükle":"External DTM"}</label>
 {dtmSrc==="external"&&(<><label style={{padding:"4px 8px",background:ac+"15",color:ac,border:`1px solid ${ac}44`,borderRadius:4,cursor:"pointer",fontSize:10,display:"inline-block",marginTop:4}}>{extDTM?(L?"DTM Değiştir":"Change DTM"):(L?"DTM Seç":"Select DTM")}<input type="file" accept=".tif,.tiff,.asc,.txt,.xyz,.csv" onChange={handleDTM} style={{display:"none"}}/></label><div style={{fontSize:9,color:txM,marginTop:3,lineHeight:1.4}}>{L?"Desteklenen: GeoTIFF (.tif/.tiff), ESRI ASCII (.asc/.txt) veya XYZ zemin (.xyz/.csv)":"Supported: GeoTIFF (.tif/.tiff), ESRI ASCII (.asc/.txt), or XYZ ground (.xyz/.csv)"}</div>{extDTM&&<div style={{fontSize:10,color:gn2,marginTop:4,fontWeight:600}}>✓ DTM {L?"yüklendi":"loaded"}: {extDTM.w}×{extDTM.h} {L?"hücre":"cells"}</div>}</>)}
 </div>
 {msg&&<div style={{color:msg.startsWith("⚠")?og:msg.startsWith("✓")?gn2:ac,fontSize:11,maxWidth:400,textAlign:"center"}}>{msg}</div>}
@@ -627,7 +654,7 @@ return(
     const sw=(rgb,label,k)=>(<div key={k} style={{display:"flex",alignItems:"center",gap:5}}><span style={{width:9,height:9,borderRadius:2,background:`rgb(${rgb.join(",")})`,display:"inline-block",flexShrink:0}}/>{label}</div>);
     const HCG="rgb(0,0,255),rgb(0,255,0),rgb(255,0,0)";
     if(cMode==="normalized"&&aZ)return grad(L?"Zeminden yükseklik":"Height above ground","≥ 30 m","15 m","0 m",HCG);
-    if(cMode==="intensity")return grad(L?"Yoğunluk (ham değer)":"Intensity (raw value)","≥ 255","128","0","rgb(0,0,0),rgb(255,255,255)");
+    if(cMode==="intensity"&&iRng)return grad(L?"Yoğunluk (dosyanın aralığı)":"Intensity (file range)",`≥ ${iRng.hi}`,`${Math.round((iRng.lo+iRng.hi)/2)}`,`≤ ${iRng.lo}`,"rgb(0,0,0),rgb(255,255,255)");
     if(cMode==="classification"&&lasInfo)return(<div style={box}>{title(L?"Sınıf (ASPRS)":"Class (ASPRS)")}{lasInfo.classes.slice(0,8).map(c=>sw(clsCol(c.code).map(v=>Math.round(v*255)),`${c.code} · ${c.label}`,c.code))}</div>);
     if(cMode==="veglayer"&&aZ)return(<div style={box}>{title(L?"Vejetasyon katmanı":"Vegetation layer")}{[[0,L?`Zemin / diğer (< ${vg} m)`:`Ground / other (< ${vg} m)`],[1,L?`Düşük (${vg}–${vl} m)`:`Low (${vg}–${vl} m)`],[2,L?`Orta (${vl}–${vm} m)`:`Medium (${vl}–${vm} m)`],[3,L?`Yüksek (> ${vm} m)`:`High (> ${vm} m)`]].map(([k,lab])=>sw(LAYER_COLOURS[k],lab,k))}</div>);
     if(cMode==="segment"||(cMode==="rgb"&&aP.hasRGB))return null;
@@ -669,7 +696,7 @@ return(
 <div style={{width:300,background:pn2,borderLeft:`1px solid ${bd}`,display:"flex",flexDirection:"column",overflow:"hidden"}}>
 <div style={{display:"flex",borderBottom:`1px solid ${bd}`,flexWrap:"wrap"}}>
 {[["tools",L?"Araç":"Tools"],["clip","Clip"],["seg","Seg"],["metrics",L?"Metrik":"Metrics"],["area",L?"Alan":"Area"],["stats",L?"İstat":"Stats"],["species",L?"Tür":"Sp"],["transect","T"]].map(([k,v])=>(
-<button key={k} style={{...BT(tab===k),borderRadius:0,border:"none",borderRight:`1px solid ${bd}`,flex:1,minWidth:30,padding:"4px 1px"}} onClick={()=>setTab(k)}>{v}</button>))}</div>
+<button key={k} style={{...BT(tab===k),borderRadius:0,border:"none",borderRight:`1px solid ${bd}`,flex:1,minWidth:30,padding:"4px 1px"}} onClick={()=>{setTab(k);if((k==="clip"||k==="transect")&&view==="3d")setView("2d");}}>{v}</button>))}</div>
 <div style={{flex:1,overflowY:"auto",padding:8,display:"flex",flexDirection:"column",gap:10}}>
 
 {tab==="tools"&&(<><Sc t={L?"Görüntü":"Display"}>
@@ -688,17 +715,24 @@ return(
 <div style={{fontSize:8,color:txM,marginTop:6,padding:6,background:ac+"11",border:`1px solid ${ac}33`,borderRadius:4,lineHeight:1.4}}>{L?"Katmanlar normalize yüksekliğe (zeminden yükseklik) göre ayrılır; dosyadaki sınıf alanı kullanılmaz. Varsayılan eşikler yaygın ormancılık ayrımıdır, alanınıza göre değiştirebilirsiniz. Zemini bulunamayan noktalar 'diğer' sayılır. Yüzdeler görüntülenen alandaki (kırpıldıysa kırpılan) tüm noktalara göredir.":"Layers are split by normalised height (height above ground); the file's class field is not used. The default thresholds are a common forestry split; adjust them to your site. Points with no ground estimate count as 'other'. Percentages are of all points in the current area (the clip, if any)."}</div>
 </Sc>}
 <Sc t={L?"Yer (DTM)":"Ground (DTM)"}>
-<div style={{fontSize:9,color:txM,marginBottom:4,lineHeight:1.4}}>{L?"Seçim, bir sonraki dosya yüklemesinde uygulanır. Mevcut dosyaya uygulamak için dosyayı yeniden yükleyin.":"Applied the next time a file is loaded. To apply it to the current file, load the file again."}</div>
-<label style={{fontSize:10,color:tx,display:"flex",alignItems:"center",gap:4,marginBottom:3,cursor:"pointer"}}><input type="radio" name="dtmSrc" checked={dtmSrc==="auto"} onChange={()=>setDtmSrc("auto")} style={{margin:0}}/>{L?"Otomatik (grid min-Z)":"Auto (grid min-Z)"}</label>
-<label style={{fontSize:10,color:tx,display:"flex",alignItems:"center",gap:4,marginBottom:3,cursor:"pointer"}}><input type="radio" name="dtmSrc" checked={dtmSrc==="external"} onChange={()=>setDtmSrc("external")} style={{margin:0}}/>{L?"Harici DTM":"External DTM"}</label>
+<div style={{fontSize:9,color:txM,marginBottom:4,lineHeight:1.4}}>{L?"Seçim yüklü dosyaya hemen uygulanır. Segmentasyon yapılmışsa yeniden çalıştırın; elle girilen saha ölçümleri yeni ağaçlara taşınır.":"Applied to the loaded file at once. If segmentation was run, run it again; field measurements typed in are carried over to the new trees."}</div>
+<label style={{fontSize:10,color:tx,display:"flex",alignItems:"center",gap:4,marginBottom:3,cursor:"pointer"}}><input type="radio" name="dtmSrc" checked={dtmSrc==="auto"} onChange={()=>{setDtmSrc("auto");applyGround("auto",null);}} style={{margin:0}}/>{L?"Otomatik (grid min-Z)":"Auto (grid min-Z)"}</label>
+<label style={{fontSize:10,color:tx,display:"flex",alignItems:"center",gap:4,marginBottom:3,cursor:"pointer"}}><input type="radio" name="dtmSrc" checked={dtmSrc==="external"} onChange={()=>{setDtmSrc("external");if(extDTM)applyGround("external",extDTM);}} style={{margin:0}}/>{L?"Harici DTM":"External DTM"}</label>
 {dtmSrc==="external"&&(<><label style={{padding:"4px 8px",background:ac+"15",color:ac,border:`1px solid ${ac}44`,borderRadius:4,cursor:"pointer",fontSize:9,display:"inline-block",marginTop:4,marginBottom:4}}>📁 {extDTM?(L?"DTM Değiştir":"Change DTM"):(L?"DTM Seç":"Select DTM")}<input type="file" accept=".tif,.tiff,.asc,.txt,.xyz,.csv" onChange={handleDTM} style={{display:"none"}}/></label><div style={{fontSize:8,color:txM,lineHeight:1.4}}>{L?".tif (GeoTIFF), .asc/.txt (ESRI) veya .xyz/.csv (zemin)":".tif (GeoTIFF), .asc/.txt (ESRI), or .xyz/.csv (ground)"}</div>{extDTM&&<div style={{fontSize:9,color:gn2,marginTop:3,fontWeight:600}}>✓ DTM {extDTM.w}×{extDTM.h}</div>}</>)}
 </Sc>
 <Sc t={L?"Bilgi":"Info"}><div style={{fontSize:9,color:txM,lineHeight:1.8}}>
 {[["Pts",`${(data.nOrig/1e6).toFixed(2)}M → ${(aP.x.length/1e3).toFixed(0)}K`],["Norm","✓ "+normRange],["Z raw",`${aB.z0.toFixed(1)}→${aB.z1.toFixed(1)}`],["X",`${aB.x0.toFixed(1)}→${aB.x1.toFixed(1)}`],["Y",`${aB.y0.toFixed(1)}→${aB.y1.toFixed(1)}`],[L?"Alan":"Area",`${((aB.x1-aB.x0)*(aB.y1-aB.y0)).toFixed(0)} m²`]].map(([k,v])=>
 <div key={k} style={{display:"flex",justifyContent:"space-between"}}><span>{k}</span><span style={{color:tx}}>{v}</span></div>)}</div></Sc>
 {lasInfo&&<Sc t={L?"LAS Dosyası":"LAS File"}><div style={{fontSize:9,color:txM,lineHeight:1.8}}>
-{[[L?"Sürüm":"Version",`${data.format==="LAZ"?"LAZ":"LAS"} ${data.ver}`],[L?"Nokta":"Points",lasInfo.subsampled?`${lasInfo.pointCount.toLocaleString()} / ${lasInfo.originalCount.toLocaleString()}`:lasInfo.originalCount.toLocaleString()],[L?"Nokta yoğunluğu":"Point density",`${lasInfo.densityPerM2.toFixed(1)} pts/m²`],[L?"Kapsam":"Extent",`${lasInfo.widthM.toFixed(0)} × ${lasInfo.heightM.toFixed(0)} m`],[L?"Alan (bbox)":"Area (bbox)",`${lasInfo.areaHa.toFixed(2)} ha`],[L?"Yükseklik":"Elevation",`${lasInfo.minElev.toFixed(1)}→${lasInfo.maxElev.toFixed(1)} m`],["RGB",lasInfo.hasRGB?(L?"var":"yes"):(L?"yok":"no")],["EPSG",lasInfo.epsg?`${lasInfo.epsg}${lasInfo.epsgName?" · "+lasInfo.epsgName:""}`:(L?"okunmuyor":"not read")]].map(([k,v])=>
+{[[L?"Sürüm":"Version",`${data.format==="LAZ"?"LAZ":"LAS"} ${data.ver}`],[L?"Nokta":"Points",lasInfo.subsampled?`${lasInfo.pointCount.toLocaleString()} / ${lasInfo.originalCount.toLocaleString()}`:lasInfo.originalCount.toLocaleString()],[L?"Nokta yoğunluğu":"Point density",`${lasInfo.densityPerM2.toFixed(1)} pts/m²`],[L?"Kapsam":"Extent",`${lasInfo.widthM.toFixed(0)} × ${lasInfo.heightM.toFixed(0)} m`],[L?"Alan (bbox)":"Area (bbox)",`${lasInfo.areaHa.toFixed(2)} ha`],[L?"Yükseklik":"Elevation",`${lasInfo.minElev.toFixed(1)}→${lasInfo.maxElev.toFixed(1)} m`],["RGB",lasInfo.hasRGB?(L?"var":"yes"):(L?"yok":"no")],[L?"Koordinat sistemi":"Coordinate system",crs?`${crs.epsg?`EPSG:${crs.epsg}`:""}${crs.name?`${crs.epsg?" · ":""}${crs.name}`:""}`||(L?"dosyada var, kod yok":"in the file, no code"):(L?"dosyada yok":"not in the file")]].map(([k,v])=>
 <div key={k} style={{display:"flex",justifyContent:"space-between"}}><span>{k}</span><span style={{color:tx}}>{v}</span></div>)}
+{crs&&<div style={{color:txD,fontSize:8,textAlign:"right"}}>{L?`kaynak: ${crs.source==="WKT"?"WKT kaydı":"GeoKey kaydı"}`:`source: ${crs.source} record`}{crs.units&&crs.units!=="metre"&&crs.units!=="degree"?(L?` · birim: ${crs.units}`:` · units: ${crs.units}`):""}</div>}
+{!crs&&<div style={{marginTop:2}}><div style={{color:txD,fontSize:8,lineHeight:1.4,marginBottom:2}}>{L?"Dosya koordinat sistemini yazmıyor. Biliyorsanız seçin (rapora yazılır; planlanan arka plan haritaları için de gerekecek):":"The file does not state its coordinate system. If you know it, choose it (it is written in the report and will also be needed for the planned background maps):"}</div>
+<div style={{display:"flex",gap:4}}><select style={{...IN,flex:1,width:"auto",minWidth:0}} value={COMMON_CRS.some(c=>String(c.code)===crsUser)?crsUser:(crsUser?"other":"")} onChange={e=>setCrsUser(e.target.value==="other"?(crsUser&&!COMMON_CRS.some(c=>String(c.code)===crsUser)?crsUser:" "):e.target.value)}><option value="">{L?"— seçilmedi —":"— not set —"}</option>{COMMON_CRS.map(c=><option key={c.code} value={String(c.code)}>{c.name} (EPSG:{c.code})</option>)}<option value="other">{L?"Başka (EPSG kodu)":"Other (EPSG code)"}</option></select>
+{crsUser&&!COMMON_CRS.some(c=>String(c.code)===crsUser)&&<input style={{...IN,width:64}} placeholder="EPSG" value={crsUser.trim()} onChange={e=>setCrsUser(e.target.value.replace(/[^0-9]/g,"")||" ")}/>}</div>
+{crsUser.trim()&&<div style={{fontSize:8,color:gn2,marginTop:2}}>✓ EPSG:{crsUser.trim()}{epsgName(crsUser.trim())?` · ${epsgName(crsUser.trim())}`:""} {L?"(sizin seçiminiz)":"(your choice)"}</div>}</div>}
+{looksLikeDegrees(lasInfo,crs)&&<div style={{marginTop:4,padding:"4px 6px",background:og+"18",border:`1px solid ${og}55`,borderRadius:4,color:og,fontSize:8,lineHeight:1.4}}>{degMsg()}</div>}
+{crs?.units==="foot"&&<div style={{marginTop:4,padding:"4px 6px",background:og+"18",border:`1px solid ${og}55`,borderRadius:4,color:og,fontSize:8,lineHeight:1.4}}>{L?"⚠ Yatay birim feet. FORA metre varsayar; boy, taç ve alan değerleri yanlış olur.":"⚠ Horizontal units are feet. FORA assumes metres; heights, crowns and areas will be wrong."}</div>}
 {lasInfo.classes.length>0&&<><div style={{marginTop:4,color:txD}}>{L?"Sınıf dağılımı (ASPRS)":"Class distribution (ASPRS)"}{lasInfo.subsampled?(L?" · örneklem":" · sample"):""}</div>
 {lasInfo.classes.map(c=>{const col=clsCol(c.code).map(v=>Math.round(v*255));return(<div key={c.code} style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><span style={{display:"flex",alignItems:"center",gap:4}}><span style={{width:7,height:7,borderRadius:2,background:`rgb(${col.join(",")})`,display:"inline-block"}}/>{c.code} · {c.label}</span><span style={{color:tx}}>{c.pct.toFixed(1)}%</span></div>);})}</>}
 </div></Sc>}
@@ -745,16 +779,17 @@ return(
 
 {tab==="metrics"&&(<Sc t={L?"Ağaç Metrikleri":"Tree Metrics"}>{!met?<div style={{fontSize:10,color:txD}}>{L?"Segmentasyon yapın":"Run seg"}</div>:(<>
 <div style={{display:"flex",gap:4,marginBottom:4}}><select style={{...IN,flex:1,width:"auto",minWidth:0}} value={sp} onChange={e=>setSp(e.target.value)}>{SP.map(s=><option key={s.id} value={s.id}>{spName(s,L)}</option>)}</select><button style={BT(true)} onClick={hSp}>{L?"Uygula":"Apply"}</button></div>
-{(()=>{const apId=met.find(m=>m.speciesId)?.speciesId,ap=SP.find(s=>s.id===apId),oor=ap?met.filter(m=>!Number.isFinite(m.dbhModel)).length:0;return(<>
+{(()=>{const apId=met.find(m=>m.speciesId)?.speciesId,ap=SP.find(s=>s.id===apId),oor=ap?met.filter(m=>!Number.isFinite(m.dbhModel)).length:0,hOut=ap?.hr?met.filter(m=>m.h<ap.hr[0]||m.h>ap.hr[1]).length:0;return(<>
 {ap&&<div style={{fontSize:9,color:txM,marginBottom:4}}>{L?"Uygulanan tür: ":"Applied species: "}<span style={{color:gn2}}>{spName(ap,L)}</span>{ap.id!==sp&&<span style={{color:og}}>{L?" · seçim değişti, Uygula'ya basın":" · selection changed, press Apply"}</span>}</div>}
 <div style={{fontSize:8,color:txM,marginBottom:6,padding:6,background:ac+"11",border:`1px solid ${ac}33`,borderRadius:4,lineHeight:1.4}}>{L?"H, CD ve DBH₁: FORA'nın otomatik tahminleri. H₂, CD₂ ve DBH₂: sahada ölçtüğünüz değerler (isteğe bağlı), İstat sekmesinde karşılaştırılır.":"H, CD and DBH₁: FORA's automatic estimates. H₂, CD₂ and DBH₂: your field measurements (optional), compared in the Stats tab."}</div>
 {!ap&&<div style={{fontSize:9,color:og,marginBottom:6,padding:"4px 6px",background:og+"11",borderRadius:4,lineHeight:1.4}}>{L?"DBH₁ boş: yukarıdan tür seçip Uygula'ya basın.":"DBH₁ is empty: pick a species above and press Apply."}</div>}
 {oor>0&&<div style={{fontSize:9,color:og,marginBottom:6,padding:"4px 6px",background:og+"11",borderRadius:4,lineHeight:1.4}}>{L?`${oor} ağacın boyu bu türün modelinin geçerli aralığı dışında; DBH₁ (ve biyokütle) hesaplanamadı (–).`:`${oor} trees are outside this species model's height range; DBH₁ (and biomass) not computed (–).`}</div>}
-{met.length>200&&<div style={{fontSize:8,color:txD,marginBottom:4}}>{L?`İlk 200 ağaç gösteriliyor; CSV'de ${met.length} ağacın tümü var.`:`Showing the first 200 trees; the CSV has all ${met.length}.`}</div>}
+{hOut>0&&<div style={{fontSize:9,color:og,marginBottom:6,padding:"4px 6px",background:og+"11",borderRadius:4,lineHeight:1.4}}>{L?`${hOut} ağacın boyu modelin veri aralığı dışında (${ap.hr[0]}–${ap.hr[1]} m); bu ağaçların DBH₁ değeri dışkestirimdir.`:`${hOut} trees are taller or shorter than the model's data (${ap.hr[0]}–${ap.hr[1]} m); their DBH₁ is extrapolated.`}</div>}
+{met.length>PG&&(()=>{const np=Math.ceil(met.length/PG),pg=Math.min(mPage,np-1),a=pg*PG+1,b=Math.min(met.length,(pg+1)*PG);return(<div style={{display:"flex",alignItems:"center",gap:4,fontSize:9,color:txM,marginBottom:4}}><button style={{...BT(false),padding:"1px 7px"}} disabled={pg===0} onClick={()=>setMPage(0)} title={L?"İlk sayfa":"First page"}>«</button><button style={{...BT(false),padding:"1px 7px"}} disabled={pg===0} onClick={()=>setMPage(pg-1)}>‹</button><span style={{flex:1,textAlign:"center"}}>{L?`${a}–${b} / ${met.length} ağaç`:`${a}–${b} of ${met.length} trees`}</span><button style={{...BT(false),padding:"1px 7px"}} disabled={pg>=np-1} onClick={()=>setMPage(pg+1)}>›</button><button style={{...BT(false),padding:"1px 7px"}} disabled={pg>=np-1} onClick={()=>setMPage(np-1)} title={L?"Son sayfa":"Last page"}>»</button></div>);})()}
 </>);})()}
-<div style={{overflowX:"auto"}}><button style={{...BT(true),marginBottom:6,fontSize:9}} onClick={hCSV}>📥 CSV</button> <button style={{...BT(true),marginBottom:6,fontSize:9}} onClick={hPDF} title={L?"Envanter raporu (İngilizce). Alan hesaplandıysa alan ve ağaç yoğunluğu, Kızılçam uygulandıysa karbon sayfası eklenir.":"Inventory report. Includes area and stem density if Area was calculated, and a carbon page if Calabrian pine was applied."}>📄 PDF</button>
+<div style={{overflowX:"auto"}}><button style={{...BT(true),marginBottom:6,fontSize:9}} onClick={hCSV}>📥 CSV</button> <label style={{fontSize:8,color:txM,cursor:"pointer",marginRight:4}} title={L?"Türkçe bölge ayarlı Excel için: alanlar ; ile ayrılır, ondalık işareti virgül olur.":"For Excel with a decimal comma (Turkish, most European settings): fields separated by ;, decimal comma."}><input type="checkbox" checked={csvDec} onChange={e=>setCsvDec(e.target.checked)} style={{margin:"0 2px 0 0",verticalAlign:"middle"}}/>{L?"Türkçe Excel":"Decimal comma"}</label> <button style={{...BT(true),marginBottom:6,fontSize:9}} onClick={hPDF} title={L?"Envanter raporu (İngilizce). Alan hesaplandıysa alan ve ağaç yoğunluğu, Kızılçam uygulandıysa karbon sayfası eklenir.":"Inventory report. Includes area and stem density if Area was calculated, and a carbon page if Calabrian pine was applied."}>📄 PDF</button>
 <table style={{width:"100%",borderCollapse:"collapse",fontSize:8}}><thead><tr>{[["#",L?"Ağaç no":"Tree ID"],["H",L?"Otomatik boy (m)":"Auto height (m)"],["CD",L?"Otomatik taç çapı (m)":"Auto crown diameter (m)"],["X",L?"Taç merkezi X (dosya koordinatı)":"Crown centre X (file CRS)"],["Y",L?"Taç merkezi Y (dosya koordinatı)":"Crown centre Y (file CRS)"],["DBH₁",L?"Model DBH tahmini (cm), tür seçip Uygula'ya basınca dolar":"Modelled DBH (cm), fills after you pick a species and press Apply"],["DBH₂",L?"Sahada ölçülen DBH (cm), elle girilir":"Field-measured DBH (cm), entered by hand"],["H₂",L?"Sahada ölçülen boy (m), elle girilir":"Field-measured height (m), entered by hand"],["CD₂",L?"Sahada ölçülen taç çapı (m), elle girilir":"Field-measured crown diameter (m), entered by hand"],["N",L?"Ağaca ait nokta sayısı":"Points in the tree"]].map(([h,t])=><th key={h} title={t} style={{textAlign:"left",padding:"2px",borderBottom:`1px solid ${bd}`,color:txD,fontWeight:500,cursor:"help"}}>{h}</th>)}</tr></thead>
-<tbody>{met.slice(0,200).map((m,i)=>(<tr key={m.id} style={{background:sel===m.id?ac+"15":i%2===0?"transparent":bd+"22",cursor:"pointer"}} onClick={()=>{setSel(sel===m.id?null:m.id);setCMode("segment");}}>
+<tbody>{met.slice(Math.min(mPage,Math.max(0,Math.ceil(met.length/PG)-1))*PG,(Math.min(mPage,Math.max(0,Math.ceil(met.length/PG)-1))+1)*PG).map((m,i)=>(<tr key={m.id} style={{background:sel===m.id?ac+"15":i%2===0?"transparent":bd+"22",cursor:"pointer"}} onClick={()=>{setSel(sel===m.id?null:m.id);setCMode("segment");}}>
 <td style={{padding:"2px",color:CL[(m.id-1)%CL.length],fontWeight:700}}>{m.id}</td><td style={{padding:"2px"}}>{m.h.toFixed(1)}</td><td style={{padding:"2px"}}>{m.cd.toFixed(1)}</td>
 <td style={{padding:"2px",fontSize:7}}>{m.cx.toFixed(1)}</td><td style={{padding:"2px",fontSize:7}}>{m.cy.toFixed(1)}</td><td style={{padding:"2px",color:gn2}} title={m.speciesId&&!Number.isFinite(m.dbhModel)?(L?"Model aralığı dışında":"Outside model range"):undefined}>{Number.isFinite(m.dbhModel)?m.dbhModel.toFixed(1):"–"}</td>
 <td style={{padding:"1px"}}><input value={m.dbhManual} onChange={e=>uMet(m.id,"dbhManual",e.target.value)} style={{...IN,width:26,padding:"1px 2px"}}/></td>
@@ -765,7 +800,7 @@ return(
 {tab==="area"&&(<Sc t={L?"Alan Bazlı":"Area-Based"}>
 <div style={{fontSize:8,color:txM,marginBottom:6,padding:6,background:ac+"11",border:`1px solid ${ac}33`,borderRadius:4,lineHeight:1.4}}>{L?"Persentil ve yoğunluk metrikleri doğrudan noktalardan gelir, ağaçlardan bağımsızdır. ITC bölümü (ağaç sayısı, N/ha) için önce Seg çalıştırın. Seg yeniden çalışınca buradaki sonuçlar silinir; tekrar Hesapla'ya basın.":"Percentile and density metrics come straight from the points, independent of trees. The ITC part (tree count, N/ha) needs Seg first. Re-running Seg clears these results; press Calculate again."}</div>
 <button style={{...BT(true),width:"100%",marginBottom:4}} onClick={hArea}>📊 {L?"Hesapla":"Calculate"}</button>
-{areaMet&&<button style={{...BT(true),width:"100%",marginBottom:8,fontSize:9}} onClick={hAreaCSV}>📥 {L?"Alan CSV":"Area CSV"}</button>}
+{areaMet&&<><button style={{...BT(true),width:"100%",marginBottom:2,fontSize:9}} onClick={hAreaCSV}>📥 {L?"Alan CSV":"Area CSV"}</button><label style={{fontSize:8,color:txM,cursor:"pointer",display:"block",marginBottom:8}}><input type="checkbox" checked={csvDec} onChange={e=>setCsvDec(e.target.checked)} style={{margin:"0 3px 0 0",verticalAlign:"middle"}}/>{L?"Türkçe Excel (; ve ondalık virgül)":"Decimal comma (fields separated by ;)"}</label></>}
 {areaErr&&<div style={{fontSize:9,color:og,marginBottom:6,padding:4,background:og+"11",borderRadius:4}}>⚠ {areaErr}</div>}
 {!areaMet&&!areaErr&&<div style={{fontSize:10,color:txD}}>{L?"Hesapla butonuna tıklayın":"Click Calculate"}</div>}
 {areaMet&&(<div style={{fontSize:9,color:txM,lineHeight:2}}>
@@ -788,11 +823,21 @@ const SB=({l,s})=>!s?<div style={{fontSize:9,color:txD,marginBottom:6}}>{l}: min
 return(<><div style={{fontSize:9,color:txD,marginBottom:8}}>{L?"Manuel değer girin":"Enter manual values"}</div>
 <SB l="H" s={cSt(wH.map(m=>({a:+m.hManual,b:m.h})))}/><SB l="CD" s={cSt(wC.map(m=>({a:+m.cdManual,b:m.cd})))}/><SB l="DBH" s={cSt(wD.map(m=>({a:+m.dbhManual,b:m.dbhModel})))}/></>);})()}</Sc>)}
 
-{tab==="species"&&(<><Sc t={L?"Tür":"Species"}><select style={{...IN,width:"100%",marginBottom:6}} value={sp} onChange={e=>setSp(e.target.value)}>{SP.map(s=><option key={s.id} value={s.id}>{spName(s,L)}</option>)}</select>
-<div style={{fontSize:9,color:txD,marginBottom:6,padding:"4px 6px",background:dk,borderRadius:3,borderLeft:`2px solid ${ac}`}}>📖 {SP.find(s=>s.id===sp)?.ref||""}</div>
-{SP.find(s=>s.id===sp)?.experimental&&<div style={{fontSize:9,color:og,marginBottom:6,padding:"4px 6px",background:dk,borderRadius:3,borderLeft:`2px solid ${og}`,fontWeight:600}}>⚠ {L?"BETA: Bu tür için Türkiye-kalibreli katsayılar henüz doğrulanmadı. Sonuçlar yaklaşık — dikkatli kullanın.":"BETA: Turkey-calibrated coefficients not yet verified for this species. Results are approximate — use with caution."}</div>}
-{sp.startsWith("pb")&&<div style={{fontSize:9,color:gn2,marginBottom:6,padding:"4px 6px",background:dk,borderRadius:3,borderLeft:`2px solid ${gn2}`}}>🌲 {L?"Biyokütle: Sönmez et al. 2016":"Biomass: Sönmez et al. 2016"}</div>}
-<button style={{...BT(true),width:"100%"}} onClick={hSp} disabled={!met}>{L?"Uygula":"Apply"}</button></Sc>
+{tab==="species"&&(()=>{const cur=SP.find(x=>x.id===sp),apId=met?.find(m=>m.speciesId)?.speciesId,ap=SP.find(x=>x.id===apId),nD=ap?met.filter(m=>Number.isFinite(m.dbhModel)&&m.dbhModel>0).length:0,byCD=id=>id==="ps"||id==="ab",bio=id=>id.startsWith("pb");return(<><Sc t={L?"Tür":"Species"}>
+<div style={{fontSize:8,color:txM,marginBottom:6,padding:6,background:ac+"11",border:`1px solid ${ac}33`,borderRadius:4,lineHeight:1.4}}>{L?"Türü seçip Uygula'ya bastığında FORA, o türün modeliyle her ağacın göğüs çapını (DBH₁) boyundan (Sarıçam ve Göknar'da boy ve taç çapından) tahmin eder ve Metrik tablosuna yazar. Kızılçam'da ayrıca biyokütle ve karbon hesaplanır. Aynı seçim Metrik sekmesinin üstünde de var.":"When you pick a species and press Apply, FORA estimates each tree's diameter at breast height (DBH₁) from its height (from height and crown diameter for Scots pine and Uludağ fir) with that species' model and writes it to the Metrics table. For Calabrian pine, biomass and carbon are computed as well. The same choice is at the top of the Metrics tab."}</div>
+<select style={{...IN,width:"100%",marginBottom:6}} value={sp} onChange={e=>setSp(e.target.value)}>{SP.map(x=><option key={x.id} value={x.id}>{spName(x,L)}</option>)}</select>
+<div style={{fontSize:9,color:txM,marginBottom:6,padding:"5px 7px",background:dk,borderRadius:3,borderLeft:`2px solid ${ac}`,lineHeight:1.6}}>
+<div>📏 <b style={{color:tx}}>DBH₁</b> {byCD(sp)?(L?"boy ve taç çapından":"from height and crown diameter"):(L?"boydan":"from height")} · {cur?.ref||""}</div>
+{cur?.hr&&<div style={{color:txD}}>{L?`Modelin veri aralığı: boy ${cur.hr[0]}–${cur.hr[1]} m`:`Model data range: height ${cur.hr[0]}–${cur.hr[1]} m`}</div>}
+<div>🌲 <b style={{color:tx}}>{L?"Biyokütle ve karbon":"Biomass and carbon"}</b> {bio(sp)?<span style={{color:gn2}}>{L?"var · Sönmez et al. 2016":"yes · Sönmez et al. 2016"}</span>:<span style={{color:txD}}>{L?"bu tür için henüz yok (şimdilik yalnız Kızılçam; diğer türlerin modelleri hazırlanıyor)":"not yet for this species (Calabrian pine only for now; models for the other species are in preparation)"}</span>}</div></div>
+{cur?.experimental&&<div style={{fontSize:9,color:og,marginBottom:6,padding:"4px 6px",background:dk,borderRadius:3,borderLeft:`2px solid ${og}`,fontWeight:600}}>⚠ {L?"BETA: Bu tür için Türkiye-kalibreli katsayılar henüz doğrulanmadı. Sonuçlar yaklaşık — dikkatli kullanın.":"BETA: Turkey-calibrated coefficients not yet verified for this species. Results are approximate — use with caution."}</div>}
+<button style={{...BT(true),width:"100%"}} onClick={hSp} disabled={!met}>{L?"Uygula":"Apply"}</button>
+{!met&&<div style={{fontSize:9,color:txD,marginTop:4}}>{L?"Önce Seg sekmesinde ağaçları bulun; Uygula ondan sonra açılır.":"Detect the trees in the Seg tab first; Apply is enabled after that."}</div>}
+{ap&&<div style={{fontSize:9,color:gn2,marginTop:6,padding:"4px 6px",background:gn2+"11",borderRadius:4,lineHeight:1.5}}>✓ {L?`Uygulandı: ${spName(ap,L)} · ${nD} / ${met.length} ağaçta DBH₁ → Metrik tablosu`:`Applied: ${spName(ap,L)} · DBH₁ for ${nD} / ${met.length} trees → Metrics table`}{bio(ap.id)?(L?" · biyokütle ve karbon aşağıda":" · biomass and carbon below"):""}{ap.id!==sp&&<span style={{color:og}}>{L?" · seçim değişti, Uygula'ya basın":" · selection changed, press Apply"}</span>}</div>}
+</Sc>
+<Sc t={L?"Türler ve modeller":"Species and models"}><table style={{width:"100%",borderCollapse:"collapse",fontSize:9}}><thead><tr style={{color:txD,textAlign:"left"}}><th style={{padding:"2px 3px",fontWeight:400}}>{L?"Tür":"Species"}</th><th style={{padding:"2px 3px",fontWeight:400}}>DBH₁</th><th style={{padding:"2px 3px",fontWeight:400}}>{L?"Biyokütle":"Biomass"}</th></tr></thead>
+<tbody>{SP.map(x=><tr key={x.id} onClick={()=>setSp(x.id)} style={{cursor:"pointer",background:x.id===sp?ac+"15":"transparent",color:x.id===sp?tx:txM}}><td style={{padding:"2px 3px"}}>{x.id===apId?"✓ ":""}{spName(x,L)}</td><td style={{padding:"2px 3px",whiteSpace:"nowrap"}}>{byCD(x.id)?(L?"boy + taç":"H + CD"):(L?"boy":"H")}</td><td style={{padding:"2px 3px",color:bio(x.id)?gn2:txD}}>{bio(x.id)?(L?"var":"yes"):"–"}</td></tr>)}</tbody></table>
+<div style={{fontSize:8,color:txD,marginTop:4,lineHeight:1.4}}>{L?"Satıra tıklayınca tür seçilir; ✓ uygulanan tür. Kaynaklar ve katsayılar: ALLOMETRIC_MODELS.md.":"Click a row to select the species; ✓ marks the applied one. Sources and coefficients: ALLOMETRIC_MODELS.md."}</div></Sc>
 {carb&&<Sc t={L?"Karbon tahmini (IPCC)":"Carbon estimate (IPCC)"}><div style={{fontSize:9,color:txM,lineHeight:1.8}}>
 {[[L?"Biyokütlesi olan ağaç":"Trees with biomass",`${carb.treesWithBiomass} / ${met.length}`],[L?"Yer üstü biyokütle":"Above-ground biomass",`${carb.agb_t.toFixed(2)} t`],[L?"Yer altı biyokütle":"Below-ground biomass",`${carb.bgb_t.toFixed(2)} t`],[L?"Karbon stoku":"Carbon stock",`${carb.carbon_tC.toFixed(2)} t C`],[L?"CO₂ eşdeğeri":"CO₂ equivalent",`${carb.co2eq_tCO2.toFixed(2)} t CO₂e`],
 ...(carb.carbonPerHa_tC!=null?[[L?"Yer üstü biyokütle / ha":"Above-ground biomass / ha",`${(carb.agb_t/(areaMet.area/10000)).toFixed(1)} t/ha`],[L?"Karbon / ha":"Carbon / ha",`${carb.carbonPerHa_tC.toFixed(2)} t C/ha`],[L?"CO₂e / ha":"CO₂e / ha",`${carb.co2PerHa_tCO2.toFixed(2)} t CO₂e/ha`]]:[])].map(([k,v])=>
@@ -806,7 +851,7 @@ return(<><div style={{fontSize:9,color:txD,marginBottom:8}}>{L?"Manuel değer gi
 {(!cfOk||!rOk)&&<div style={{fontSize:8,color:og,marginTop:2}}>{L?"Geçersiz değer; varsayılan kullanılıyor.":"Invalid value; using the default."}</div>}
 <div style={{fontSize:8,color:txM,marginTop:6,padding:6,background:ac+"11",border:`1px solid ${ac}33`,borderRadius:4,lineHeight:1.4}}>{L?"Yöntem: yer altı = yer üstü × R; karbon = (yer üstü + yer altı) × CF; CO₂e = karbon × 44/12. Yer üstü biyokütle: Sönmez et al. 2016. Varsayılan katsayılar: IPCC 2006, Cilt 4. IPCC'de R, meşcerenin hektar başına yer üstü biyokütlesine göre değişir; bölgenize uygun değeri girin.":"Method: below-ground = above-ground × R; carbon = (above + below) × CF; CO₂e = carbon × 44/12. Above-ground biomass: Sönmez et al. 2016. Default coefficients: IPCC 2006, Vol. 4. In IPCC, R depends on the stand's above-ground biomass per hectare; enter the value that fits your site."}</div>
 <div style={{fontSize:8,color:og,marginTop:6,fontWeight:600}}>{L?"Tahmini değerlerdir (IPCC yöntemi); saha ölçümüyle doğrulanmamıştır.":"Estimated values (IPCC methodology); not validated with field measurements."}</div>
-</Sc>}</>)}
+</Sc>}</>);})()}
 
 {tab==="transect"&&(<Sc t="Transect"><div style={{fontSize:9,color:txD,marginBottom:6}}>{L?"2D'de 2 nokta tıklayın":"Click 2 points on 2D"}</div>
 <button style={{...BT(!tMode),width:"100%",marginBottom:4}} onClick={()=>{setTMode(true);setTP1(null);setTP2(null);setTData(null);}}>✏ {L?"Çiz":"Draw"}</button>
