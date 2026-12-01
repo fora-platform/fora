@@ -1,4 +1,4 @@
-# FORA Kullanım Kılavuzu (v1.9)
+# FORA Kullanım Kılavuzu (v1.10)
 
 FORA, İHA (drone) LiDAR nokta bulutlarından orman envanteri çıkaran, tarayıcıda çalışan ücretsiz bir araçtır.
 
@@ -26,13 +26,14 @@ Her adım bir öncekinin sonucunu kullanır. Tür ve Alan'ın kendi aralarındak
 |---|---|---|
 | Yeni dosya yüklersen | Her şey | Baştan başla |
 | Kesersen (Clip) ya da kesmeyi geri alırsan (↩) | Ağaçlar, Metrik tablosu, Alan sonuçları | Seg'i yeniden çalıştır |
-| Seg'i yeniden çalıştırırsan | DBH₁, biyokütle, karbon, Alan sonuçları **ve elle girdiğin H₂ / CD₂ / DBH₂ ölçümleri** | Türü yeniden uygula, Alan'ı yeniden hesapla |
+| Zemini değiştirirsen (Otomatik ↔ Harici DTM) | Ağaçlar, Metrik tablosu, Alan sonuçları | Seg'i yeniden çalıştır |
+| Seg'i yeniden çalıştırırsan | DBH₁, biyokütle, karbon, Alan sonuçları | Türü yeniden uygula, Alan'ı yeniden hesapla |
 
-> Sahada ölçtüğün değerleri girmeden önce Seg ayarlarını kesinleştir.
+> Elle girdiğin **H₂ / CD₂ / DBH₂ saha ölçümleri korunur**: Seg yeniden çalışınca her biri, eski taç merkezine en yakın yeni ağaca taşınır (1.5 m içinde; taç çapının yarısı daha büyükse o kadar). Üst çubuk kaç ölçümün taşındığını ve kaçının yakınında yeni ağaç bulunamadığını yazar; bulunamayanlar kaybolur, onları kontrol et.
 
-### Kural 3 — Harici DTM kullanacaksan, LAS'tan ÖNCE seç
+### Kural 3 — Koordinatlar metre olmalı
 
-Zemin, dosya yüklenirken hesaplanır. DTM'i sonradan seçersen etkisi ancak dosyayı yeniden yüklediğinde görülür.
+FORA mesafeyi, taç çapını ve alanı dosyanın kendi biriminde ölçer. Dosya **metre birimli, projeksiyonlu bir koordinat sisteminde** olmalı (örneğin TUREF / TM ya da UTM). X/Y değerleri derece cinsinden enlem/boylamsa ya da birim feet ise FORA yüklerken uyarır (bkz. bölüm 1); dosyayı önce dönüştür, örneğin CloudCompare, PDAL ya da LAStools ile.
 
 ### Ve unutma: FORA hiçbir şey kaydetmez
 
@@ -76,21 +77,24 @@ Sekmelerin sırası iş akışıyla birebir aynı değil. Bu kılavuzdaki sıray
 - RGB var mı yok mu
 - sınıf dağılımı
 
-**EPSG** (koordinat sistemi) bu sürümde okunmuyor; panel bunu "okunmuyor" diye açıkça yazar.
+- **koordinat sistemi**: dosyadan okunan EPSG kodu ve adı (LAS 1.0–1.4'teki GeoKey kaydı ya da LAS 1.4'teki WKT kaydı)
+
+**Dosya koordinat sistemini yazmıyorsa** panelde "dosyada yok" yazar ve Türkiye ile Avrupa için sık kullanılan sistemlerden bir liste (TUREF / TM, WGS 84 / UTM, ED50 / UTM, ETRS89 / UTM) ya da herhangi bir EPSG kodu için bir kutu çıkar. Seçimin PDF rapora yazılır; hiçbir koordinatı ya da hesabı değiştirmez.
+
+**Yüklerken çıkabilecek turuncu uyarılar:**
+- *Koordinatlar enlem/boylam (derece) görünüyor.* Fotogrametri çıktılarında sık görülür: bulut 3D'de ince dikey bir çizgi gibi görünür, kapsam 0 × 0 m yazar. Dosyayı metre birimli, projeksiyonlu bir sisteme dönüştürüp yeniden yükle.
+- *Yatay birim feet.* FORA metre varsayar; boy, taç ve alan değerleri yanlış olur.
 
 **LAZ açılmazsa** açılış ekranında LAS'a dönüştürme yolları çıkar: CloudCompare, R, LAStools, PDAL.
 
 ---
 
-## 2. Zemin modeli (isteğe bağlı): LAS'tan ÖNCE
+## 2. Zemin modeli (isteğe bağlı)
 
 - **Otomatik (grid min-Z):** Varsayılan budur. Her hücredeki en alçak nokta zemin sayılır.
 - **Harici DTM:** Alt tabakası yoğun alanlarda zemini daha iyi verir. Desteklenen biçimler: GeoTIFF (.tif), ESRI ASCII (.asc / .txt), XYZ / CSV.
 
-Yapılışı:
-1. Açılış ekranında **Harici DTM yükle**'yi seç.
-2. DTM dosyanı seç.
-3. **Sonra** LAS'ı yükle.
+Zemini LAS'ı yüklemeden önce açılış ekranında ya da sonradan **Araç → Yer (DTM)** bölümünde seçebilirsin: **Harici DTM**'i seç ve dosyanı göster. Seçim **yüklü dosyaya hemen uygulanır**. Daha önce Seg yaptıysan ağaçlar, Metrik tablosu ve Alan sonuçları silinir: Seg'i yeniden çalıştır (saha ölçümlerin taşınır, bkz. Kural 2).
 
 DTM'in yüksekliği LAS'la 50 m'den fazla uyuşmazsa FORA DTM'i kullanmaz, otomatik moda geçer ve seni uyarır.
 
@@ -98,8 +102,9 @@ DTM'in yüksekliği LAS'la 50 m'den fazla uyuşmazsa FORA DTM'i kullanmaz, otoma
 
 ## 3. Bak: 2D, 3D ve renkler
 
-- **2D** üstten haritadır (açılışta bu görünür). Izgara yazıları dosyanın gerçek doğu/kuzey koordinatlarıdır; fareyi gezdirince alt ortada imlecin koordinatı görünür.
-- **3D** üç boyutlu görünümdür:
+- Dosya yüklenince **3D** görünüm açılır; ekran kartı çizdiği için büyük dosyalarda da hafif çalışır.
+- **2D** üstten harita ve yan görünümdür. Izgara yazıları dosyanın gerçek doğu/kuzey koordinatlarıdır; fareyi gezdirince alt ortada imlecin koordinatı görünür. **Clip** ya da **T** sekmesini açınca görünüm kendiliğinden 2D'ye geçer, çünkü kesme ve kesit haritada çizilir.
+- **3D** kullanımı:
   - **Sol tık + sürükle:** döndürür.
   - **Sağ tık, orta tuş (tekerlek basılı) veya Shift + sürükle:** görünümü kaydırır.
   - **Tekerlek:** imlecin olduğu yere yakınlaşır.
@@ -110,7 +115,7 @@ DTM'in yüksekliği LAS'la 50 m'den fazla uyuşmazsa FORA DTM'i kullanmaz, otoma
   - Yükseklik
   - Normalize (zeminden yükseklik)
   - RGB (dosyada varsa)
-  - Yoğunluk (intensity, yansıma şiddeti)
+  - Yoğunluk (intensity, yansıma şiddeti; renk ölçeği dosyanın kendi değerlerinin %2'lik ile %98'lik dilimleri arasında uzanır, böylece 8 bit ve 16 bit sensörlerin ikisinde de ayrıntı görünür; açıklama kutusu değerleri gösterir)
   - Sınıf (ASPRS)
   - **Vejetasyon katmanı**
   - Segment (Seg'den sonra görünür)
@@ -136,8 +141,8 @@ Bu modu seçince Araç sekmesinde eşik kutuları ve her katmanın yüzdesi çı
 
 Kesmek hem işlemi hızlandırır hem de sadece ilgilendiğin meşcereye odaklanmanı sağlar. Kestikten sonraki bütün hesaplar kesilen alanda yapılır.
 
-1. **2D** görünümde ol. 3D'de kesilmez.
-2. **Clip** sekmesinde daire (⊚) ya da kare (◻) seç.
+1. **Clip** sekmesini aç (görünüm 2D'ye geçer; 3D'de kesilmez).
+2. Clip sekmesinde daire (⊚) ya da kare (◻) seç.
 3. **R (m)** değerini gir. Dairede yarıçaptır; karede kenarın yarısıdır (R = 15 → 30 × 30 m kare).
 4. Haritada merkeze tıkla.
 5. **✂ Kes**'e bas.
@@ -184,7 +189,8 @@ VWS'nin hazır ayarları: **Pine** (iğne yapraklı), **Deciduous** (geniş yapr
 
 - Başlıkların üzerine fareyle gelirsen açıklama çıkar.
 - Bir satıra tıklarsan o ağaç haritada vurgulanır.
-- Tablo **ilk 200 ağacı** gösterir. CSV'de hepsi vardır.
+- Tablo **sayfa başına 200 ağaç** gösterir; sayfalar arasında üstteki **« ‹ › »** düğmeleriyle geçersin. Haritada bir ağaca tıklarsan tablo o ağacın sayfasını açar. CSV'de bütün ağaçlar vardır.
+- Seg'i yeniden çalıştırırsan elle girdiğin H₂ / CD₂ / DBH₂ değerleri aynı yerdeki yeni ağaca taşınır (bkz. Kural 2).
 - DBH₁ hücresinde **"–"** görürsen o ağacın boyu, seçilen türün modelinin geçerli aralığının dışındadır (örneğin Kızılçam-Sahil'de yaklaşık 23.8 m üstü). Tablonun üstündeki turuncu not kaç ağacın böyle olduğunu söyler.
 
 ---
@@ -206,7 +212,8 @@ Türü iki yerden seçebilirsin: Metrik sekmesinin üstünden ya da **Tür** sek
 | Fıstıkçamı (P. pinea) | boy | yok |
 | Meşe (Q. cerris) **[BETA]** | boy | yok |
 
-- Her modelin kaynağı Tür sekmesinde yazar.
+- **Tür** sekmesi seçtiğin türün ne verdiğini (DBH₁ boydan mı, boy ve taç çapından mı; biyokütle ve karbon var mı) ve kaynağını yazar, bütün türleri bir tabloda listeler; satıra tıklayınca tür seçilir. **Uygula**'dan sonra kaç ağaca DBH₁ yazıldığını gösterir.
+- **Kayın ve Fıstıkçamı:** turuncu bir not, boyu modelin geliştirildiği ağaçların boy aralığı dışında kalan ağaçları sayar (Kayın 2.5–30 m, Fıstıkçamı 2.0–19.7 m). Bu ağaçların DBH₁ değeri yine gösterilir ama dışkestirimdir.
 - **BETA:** Meşe katsayıları Türkiye için henüz doğrulanmadı. Sonuçları dikkatli kullan.
 - Tablonun üstündeki **"Uygulanan tür"** satırı, değerlerin hangi türden geldiğini söyler. Listeden başka tür seçip Uygula'ya basmazsan "seçim değişti" uyarısı çıkar.
 - **Seg'i yeniden çalıştırırsan türü yeniden uygula.**
@@ -264,14 +271,14 @@ FORA'nın tahminlerinin ne kadar doğru olduğunu kendi saha ölçümlerinle kar
 2. **İstat** sekmesine geç. H, CD ve DBH için ayrı ayrı şunları görürsün: **RMSE, Bias, R², eşli t-testi (t, p).**
 
 - DBH karşılaştırması için önce türün uygulanmış olması gerekir.
-- **Dikkat:** Seg'i yeniden çalıştırırsan girdiğin ölçümler silinir ve ağaç numaraları değişebilir. Saha ağaçlarını FORA ağaçlarıyla eşleştirirken numaraya değil **X, Y koordinatlarına** bak.
+- Seg'i yeniden çalıştırırsan girdiğin ölçümler aynı yerdeki yeni ağaca taşınır, ama ağaç numaraları değişebilir. Saha ağaçlarını FORA ağaçlarıyla eşleştirirken numaraya değil **X, Y koordinatlarına** bak.
 
 ---
 
 ## 11. Kesit (T)
 
-1. **2D** görünümde ol.
-2. **T** sekmesinde **Çiz**'e bas.
+1. **T** sekmesini aç (görünüm 2D'ye geçer).
+2. **Çiz**'e bas.
 3. Haritada iki noktaya tıkla.
 
 Bu çizgi boyunca dikey bir kesit altta çizilir; 1.3 m referans çizgisi de dahildir. Silmek için **Temizle**'ye bas.
@@ -284,8 +291,10 @@ Bu çizgi boyunca dikey bir kesit altta çizilir; 1.3 m referans çizgisi de dah
 |---|---|---|
 | **Ağaç CSV** | Metrik → 📥 CSV | Bütün ağaçlar: boy, taç ölçüleri (3 yöntem), koordinatlar, DBH, senin ölçümlerin, tür, biyokütle. En sonda karbon sütunları. Altta, hesapladıysan alan metrikleri ve karbon yöntemi bölümü. |
 | **Alan CSV** | Alan → 📥 Alan CSV | Alan metrikleri |
-| **PDF rapor** | Metrik → 📄 PDF | Özet, istatistikler, boy histogramı, kullanılan parametreler. Alan hesaplandıysa alan ve yoğunluk; Kızılçam uygulandıysa karbon sayfası. |
+| **PDF rapor** | Metrik → 📄 PDF | Özet, istatistikler, boy histogramı, kullanılan parametreler; koordinat sistemi de (dosyadan, senin seçtiğin ya da "dosyada yok"). Alan hesaplandıysa alan ve yoğunluk; Kızılçam uygulandıysa karbon sayfası. |
 | **Görüntü** | Araç → Görüntü Kaydet | 2D'deysen harita (fora_map.png), 3D'deysen 3D görüntü (fora_3d.png) |
+
+**Türkçe Excel:** Türkçe (ve çoğu Avrupa) bölge ayarlı Excel, alanlar arasında `;` ve ondalık işareti olarak virgül bekler; standart CSV bu yüzden tek sütunda açılır. CSV düğmesinin yanındaki (ya da Alan CSV'nin altındaki) **Türkçe Excel** kutusunu işaretlersen iki CSV de bu biçimde yazılır. Ayar tarayıcında hatırlanır.
 
 PDF rapor İngilizcedir. Türkçe harfler rapora sade halleriyle yazılır: ı → i, ş → s, ğ → g.
 
@@ -314,8 +323,11 @@ Dosyan 5 milyon noktadan büyük, bu yüzden FORA onu seyreltti (bkz. bölüm 1)
 **LAZ açılmıyor.**
 Sayfayı yenileyip tekrar dene; ilk LAZ açılışında küçük bir bileşen indirilir ve bunun için internet gerekir. Yine olmazsa açılış ekranındaki yollardan biriyle dosyayı LAS'a dönüştür.
 
-**CSV'yi Excel'de açınca sayılar bozuk görünüyor.**
-Türkçe Excel ondalık ayırıcı olarak virgül bekler, FORA ise nokta kullanır. Dosyayı çift tıklayarak açma. Excel'de **Veri → Metinden/CSV'den** ile içe aktar ve ondalık ayırıcı olarak **nokta** seç.
+**CSV'yi Excel'de açınca sayılar bozuk ya da hepsi tek sütunda görünüyor.**
+Türkçe Excel ondalık ayırıcı olarak virgül bekler. CSV düğmesinin yanındaki **Türkçe Excel** kutusunu işaretleyip yeniden indir (bkz. bölüm 12). Standart CSV'yi açmak istersen Excel'de **Veri → Metinden/CSV'den** ile içe aktar ve ondalık ayırıcı olarak **nokta** seç.
+
+**Bulut 3D'de ince dikey bir çizgi gibi görünüyor ya da kapsam 0 × 0 m yazıyor.**
+X/Y koordinatları derece cinsinden enlem/boylam (bkz. bölüm 1). Dosyayı metre birimli, projeksiyonlu bir sisteme dönüştür; örneğin UTM ya da TUREF / TM.
 
 **Verilerim nereye gidiyor?**
 Hiçbir yere. Her şey senin tarayıcında hesaplanır.

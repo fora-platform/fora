@@ -5,6 +5,80 @@ All notable changes to FORA will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0] - 2026-12-01
+
+### Added
+
+- Coordinate system: read from the file (GeoKey directory record in LAS
+  1.0–1.4, WKT record in LAS 1.4, also in the extended records) and shown in
+  Tools → LAS File with its EPSG code and name. If the file has none, the user
+  can pick one from a list for Türkiye and Europe (TUREF / TM, WGS 84 / UTM,
+  ED50 / UTM, ETRS89 / UTM) or type an EPSG code. The PDF report states the
+  coordinate system and whether it came from the file or the user.
+- Warning on loading when the X/Y coordinates look like latitude/longitude in
+  degrees (common in photogrammetry exports) or when the horizontal units are
+  feet.
+- Metrics table pagination: 200 trees per page with first / previous / next /
+  last buttons; selecting a tree on the map opens its page. Previously only the
+  first 200 trees were listed.
+- CSV option "Decimal comma" (Turkish interface: "Türkçe Excel") for the tree
+  and area CSV files: fields separated by `;` and numbers with a decimal comma,
+  so they open in columns in Excel with Turkish or most European regional
+  settings. The choice is remembered in the browser.
+- Oriental beech and stone pine DBH models: the Metrics tab counts the trees
+  whose height lies outside the heights of the data the model was fitted on
+  (2.5–30 m, Ercanlı 2015, Table 1; 2.0–19.7 m, Carus & Akguş 2018, Çizelge 1).
+  Their DBH₁ is still given but is an extrapolation.
+
+### Changed
+
+- Field measurements (H₂, CD₂, DBH₂) are kept when segmentation is re-run:
+  each measured tree is matched to the nearest new tree by crown centre, one to
+  one (within 1.5 m or half the crown diameter, whichever is larger). The
+  message says how many were carried over and how many had no new tree nearby.
+  Previously they were erased.
+- The ground setting (automatic or external DTM) is applied to the loaded file
+  at once, from the start screen or Tools → Ground (DTM); segmentation results
+  are cleared and the user is asked to run it again. Previously a DTM chosen
+  after loading took effect only when the file was loaded again.
+- Sp tab: explains what applying a species does, shows for the chosen species
+  whether DBH₁ comes from height or from height and crown diameter and whether
+  biomass and carbon are available, lists all species in a table, and after
+  Apply says how many trees got a DBH₁ in the Metrics table. Previously it held
+  only the species list and, for species other than Calabrian pine, little else.
+- Files open in the 3D view. The Clip and T tabs switch to 2D, where clipping
+  and transects are drawn.
+- Faster 2D view: point colours are computed once per colour mode and the
+  points are written directly into the canvas image instead of one fill call per
+  point. In a test in headless Chromium with a 165,000-point file, a zoom step
+  took about 45 ms instead of about 260 ms (same machine, frame waits included).
+- Intensity colour mode in 2D and 3D: the colour scale runs from the 2nd to the
+  98th percentile of the file's own intensity values; the legend shows them.
+  Previously values were clipped at 255, so clouds from sensors that store
+  0–65535 looked uniformly white.
+- Version reported in the interface, package.json, CITATION.cff and README
+  aligned at 1.10.0.
+
+### Fixed
+
+- Reference of FORA's Turkey oak DBH model: Cimini & Salvati (2011) was cited
+  with a wrong title, journal and region. The paper is "Comparazione tra
+  modelli ipso-diametrici generalizzati per Pinus halepensis Mill. e Quercus
+  cerris L. in Sicilia", L'Italia Forestale e Montana 66(5):395–400 (the DOI
+  was correct). Its coefficients could not yet be checked against the full
+  text; the model stays BETA.
+
+### Documentation
+
+- Manual (Turkish and English): coordinate system and warnings, opening in 3D,
+  applying the ground at once, carried-over field measurements, pagination,
+  decimal-comma CSV, intensity scaling, data ranges of the beech and stone pine
+  models, the Sp tab.
+- ALLOMETRIC_MODELS.md: corrected Turkey oak reference; data height ranges for
+  beech and stone pine; note that FORA's stone pine model is m8 of Carus &
+  Akguş (2018), while the authors recommend m13.
+- ROADMAP: v1.10 items marked done.
+
 ## [1.9.3] - 2026-11-13
 
 ### Added

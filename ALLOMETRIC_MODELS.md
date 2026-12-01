@@ -93,6 +93,8 @@ relationships between total height and diameter of oriental beech trees in
 Kestel, Turkey. Revista Chapingo Serie Ciencias Forestales y del Ambiente
 21(2):221-232. https://doi.org/10.5154/r.rchscfa.2015.02.006
 Reported fit: R² = 0.906, RMSE = 1.48 m, 124 plots, Kestel-Bursa.
+Height range of the fitting data: 2.5–30.0 m (Table 1). FORA counts the trees
+outside this range in the Metrics tab; their DBH₁ is an extrapolation.
 
 ---
 
@@ -110,7 +112,12 @@ Source: Carus S, Akguş Y. (2018) Development of diameter-height models for
 Stone pine (Pinus pinea L.) stands in Tarsus region. Turkish Journal of
 Forestry 19(3):293-299. https://doi.org/10.18182/tjf.338311
 Model development dataset: 5,885 trees, 259 sample plots, Tarsus afforestation
-region.
+region. Height range of these data: 2.0–19.7 m (Çizelge 1). FORA counts the
+trees outside this range in the Metrics tab; their DBH₁ is an extrapolation.
+
+FORA uses model m8 with the coefficients of Çizelge 4 (fitted on the
+model-development data). The model the authors recommend in the paper is m13;
+whether FORA should switch to it is under review (see ROADMAP).
 
 Flagged experimental pending calibration against Turkish inventory data
 outside the Tarsus region.
@@ -128,9 +135,18 @@ h = Hdom (1 - exp(b1 d))^b2 / (1 - exp(b1 Ddom))^b2
 Coefficients b1 = -0.046, b2 = 0.650, applied with default dominant stand
 parameters Hdom = 25 m and Ddom = 40 cm, inverted by bisection.
 
-Source: Cimini D, Salvati R. (2011) Local height-diameter equation for Pinus
-halepensis and Quercus cerris in central Italy. Annals of Silvicultural
-Research 37(1):61-66. https://doi.org/10.4129/ifm.2011.5.03
+Source: Cimini D, Salvati R. (2011) Comparazione tra modelli ipso-diametrici
+generalizzati per Pinus halepensis Mill. e Quercus cerris L. in Sicilia
+[Comparison of generalised nonlinear height-diameter models for Pinus
+halepensis and Quercus cerris in Sicily, Southern Italy]. L'Italia Forestale e
+Montana 66(5):395-400. https://doi.org/10.4129/ifm.2011.5.03
+(Versions of FORA up to 1.9.3 gave this reference with a wrong title, journal
+and region; the DOI was correct.)
+
+The full text could not yet be checked, so the coefficients above, the default
+Hdom and Ddom, and the height range of the source data are not confirmed
+against the paper. The model therefore stays experimental and no valid height
+range is applied.
 
 This is a non-Turkish proxy. No published closed-form coefficients for Turkish
 *Q. cerris* were available at the time of implementation. Replacement with
