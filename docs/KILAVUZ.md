@@ -215,8 +215,8 @@ Türü iki yerden seçebilirsin: Metrik sekmesinin üstünden ya da **Tür** sek
 | Meşe (Q. cerris) **[BETA]** | boy | yok |
 
 - **Tür** sekmesi seçtiğin türün ne verdiğini (DBH₁ boydan mı, boy ve taç çapından mı; biyokütle ve karbon var mı) ve kaynağını yazar, bütün türleri bir tabloda listeler; satıra tıklayınca tür seçilir. **Uygula**'dan sonra kaç ağaca DBH₁ yazıldığını gösterir.
-- **Kayın ve Fıstıkçamı:** turuncu bir not, boyu modelin geliştirildiği ağaçların boy aralığı dışında kalan ağaçları sayar (Kayın 2.5–30 m, Fıstıkçamı 2.0–19.7 m). Bu ağaçların DBH₁ değeri yine gösterilir ama dışkestirimdir.
-- **BETA:** Meşe katsayıları Türkiye için henüz doğrulanmadı. Sonuçları dikkatli kullan.
+- **Kayın ve Fıstıkçamı:** turuncu bir not, boyu modelin geliştirildiği ağaçların boy aralığı dışında kalan ağaçları sayar (Kayın 2.5–30 m, Fıstıkçamı 2.0–19.7 m). Bu ağaçların DBH₁ değeri yine gösterilir ama dışkestirimdir. Bu aralıkların içinde de tahmin zayıf olabilir: Fıstıkçamı eğrisi, verisindeki çapları (6–60 cm) yalnızca yaklaşık 4.4–14.3 m boylar arasında karşılar; Kayında DBH₁ boyla çok az değişir (10–30 m boyundaki ağaçlarda 24–30 cm). Ayrıntı: [ALLOMETRIC_MODELS.md](../ALLOMETRIC_MODELS.md).
+- **BETA:** Meşe modeli Sicilya'dan gelir ve sabit bir meşcere üst boyu (25 m) ile üst çapı (40 cm) kabul edilerek uygulanır; meşceren bu değerlerden farklıysa DBH₁ kullanılabilir bir tahmin değildir (bkz. [ALLOMETRIC_MODELS.md](../ALLOMETRIC_MODELS.md)). Sonuçları dikkatli kullan.
 - Tablonun üstündeki **"Uygulanan tür"** satırı, değerlerin hangi türden geldiğini söyler. Listeden başka tür seçip Uygula'ya basmazsan "seçim değişti" uyarısı çıkar.
 - **Seg'i yeniden çalıştırırsan türü yeniden uygula.**
 
