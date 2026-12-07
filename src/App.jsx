@@ -6,6 +6,7 @@ import{getLasInfo}from"./lasInfo.js";
 import{readCRS,looksLikeDegrees,epsgName,COMMON_CRS}from"./crs.js";
 import{intensityRange,intensityLevel,buildColours,paintPoints}from"./pointColours.js";
 import{carryFieldMeasurements}from"./fieldCarry.js";
+import Landing,{Logo,SAMPLE_URL,SAMPLE_META_URL,SAMPLE_DOI}from"./Landing.jsx";
 import{toDecimalComma}from"./csvFormat.js";
 import{standCarbon,treeCarbon,CARBON_DEFAULTS}from"./carbon.js";
 import{buildInventoryPDF}from"./inventoryReport.js";
@@ -292,7 +293,7 @@ const spName=(s,L)=>s?(L?s.nameTR:s.nameEN):"";
 function dlF(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(url),1000);}
 
 // --- citation ---
-const FORA_VERSION="1.10.0";
+const FORA_VERSION="1.11.0";
 const FORA_DOI="10.5281/zenodo.19546162";
 const FORA_REPO="https://github.com/fora-platform/fora";
 const FORA_PAPER_DOI="10.1016/j.softx.2026.102927";
@@ -330,7 +331,7 @@ const[vwsMode,setVwsMode]=useState(false);const[vwsPreset,setVwsPreset]=useState
 const[vwsCustom,setVwsCustom]=useState({mode:"linear",a:2.5,b:0.05,c:0,min:2,max:5});
 const[tab,setTab]=useState("tools");const[theme,setTheme]=useState("dark");const[pan,setPan]=useState({x:0,y:0});const[zoom,setZoom]=useState(1);
 const[tMode,setTMode]=useState(false);const[tP1,setTP1]=useState(null);const[tP2,setTP2]=useState(null);const[tData,setTData]=useState(null);
-const[lasInfo,setLasInfo]=useState(null);const[crs,setCrs]=useState(null);const[crsUser,setCrsUser]=useState("");const[mPage,setMPage]=useState(0);const[csvDec,setCsvDec]=useState(()=>{try{return localStorage.getItem("fora.csvDec")==="1";}catch{return false;}});const prevMetR=useRef(null);const[segP,setSegP]=useState(null);const[vegThr,setVegThr]=useState({g:String(VEG_THRESHOLDS.groundMax),l:String(VEG_THRESHOLDS.lowMax),m:String(VEG_THRESHOLDS.mediumMax)});const[cOpt,setCOpt]=useState({cf:String(CARBON_DEFAULTS.carbonFraction),r:String(CARBON_DEFAULTS.rootToShoot)});const[showLaz,setShowLaz]=useState(false);const[showCite,setShowCite]=useState(false);const[citeCopied,setCiteCopied]=useState(false);
+const[lasInfo,setLasInfo]=useState(null);const[crs,setCrs]=useState(null);const[crsUser,setCrsUser]=useState("");const[mPage,setMPage]=useState(0);const[sample,setSample]=useState(false);const sampleR=useRef(false);const[csvDec,setCsvDec]=useState(()=>{try{return localStorage.getItem("fora.csvDec")==="1";}catch{return false;}});const prevMetR=useRef(null);const[segP,setSegP]=useState(null);const[vegThr,setVegThr]=useState({g:String(VEG_THRESHOLDS.groundMax),l:String(VEG_THRESHOLDS.lowMax),m:String(VEG_THRESHOLDS.mediumMax)});const[cOpt,setCOpt]=useState({cf:String(CARBON_DEFAULTS.carbonFraction),r:String(CARBON_DEFAULTS.rootToShoot)});const[showLaz,setShowLaz]=useState(false);
 const topR=useRef(null),sideR=useRef(null),transR=useRef(null),threeR=useRef(null),cleanR=useRef(null);
 const dragR=useRef({on:false,moved:false,sx:0,sy:0,px:0,py:0});
 const dR=useRef(),zR=useRef(),cR=useRef(),czR=useRef(),mR=useRef();
@@ -360,8 +361,8 @@ const groundFor=(pts,src,dtm)=>{if(src==="external"&&dtm){const lasB=gB(pts);let
   return{z:normWithDTM(pts,dtm),fallback:false,msg:L?`✓ Harici DTM ile normalize edildi (offset ${offset.toFixed(1)} m)`:`✓ Normalized with external DTM (offset ${offset.toFixed(1)} m)`};}
  return{z:makeNorm(pts),fallback:false,msg:""};};
 const degMsg=()=>L?"⚠ Koordinatlar enlem/boylam (derece) görünüyor. Mesafe, alan ve segmentasyon metre ister: dosyayı projeksiyonlu bir sisteme (ör. TUREF / TM, UTM) dönüştürüp yeniden yükleyin.":"⚠ The coordinates look like latitude/longitude (degrees). Distances, areas and segmentation need metres: convert the file to a projected system (e.g. UTM) and load it again.";
-const handleFile=useCallback(async e=>{const f=e.target.files[0];if(!f)return;
-  setMsg("Loading...");setShowLaz(false);setCC(null);setClp(null);setClpZ(null);setClpB(null);setSegs(null);setMet(null);setAreaMet(null);setAreaErr("");setSel(null);setView("3d");setZN(null);setCrs(null);setCrsUser("");setMPage(0);prevMetR.current=null;setPan({x:0,y:0});setZoom(1);setTP1(null);setTP2(null);setTData(null);cam3D.current={theta:Math.PI/4,phi:Math.PI/3.2,dist:0};
+const handleFile=useCallback(async e=>{const f=e instanceof File?e:e.target.files[0];if(!f)return false;
+  setMsg("Loading...");setSample(false);if(sampleR.current){sampleR.current=false;setSSR(3);}setShowLaz(false);setCC(null);setClp(null);setClpZ(null);setClpB(null);setSegs(null);setMet(null);setAreaMet(null);setAreaErr("");setSel(null);setView("3d");setZN(null);setCrs(null);setCrsUser("");setMPage(0);prevMetR.current=null;setPan({x:0,y:0});setZoom(1);setTP1(null);setTP2(null);setTData(null);cam3D.current={theta:Math.PI/4,phi:Math.PI/3.2,dist:0};
   try{let buf=await f.arrayBuffer();let lazN=null;const crsF=readCRS(buf);setCrs(crsF);
     if(isLaz(f.name,buf)){setMsg(L?"LAZ açılıyor...":"Decompressing LAZ...");await new Promise(r=>setTimeout(r,30));
       try{const r=await lazToLas(buf);buf=r.buffer;lazN=r.originalCount;}
@@ -369,8 +370,17 @@ const handleFile=useCallback(async e=>{const f=e.target.files[0];if(!f)return;
     const pts=parseLAS(buf);if(lazN!=null){pts.nOrig=lazN;pts.format="LAZ";}const info={...getLasInfo(pts,{epsg:crsF?.epsg}),fileName:f.name};setData(pts);setLasInfo(info);setBnd(gB(pts));setMsg(L?"Normalize...":"Normalizing...");await new Promise(r=>setTimeout(r,30));
     const g=groundFor(pts,dtmSrc,extDTM);setZN(g.z);if(g.fallback)setDtmSrc("auto");setMsg(g.msg);
     if(looksLikeDegrees(info,crsF))setMsg(degMsg());
-    setTab("tools");
-  }catch(err){setMsg("⚠ "+err.message);}},[L,dtmSrc,extDTM]);
+    setTab("tools");return true;
+  }catch(err){setMsg("⚠ "+err.message);return false;}},[L,dtmSrc,extDTM]);
+// sample data: one plot of FOR-instance (CC BY 4.0), with the field DBH of its labelled trees.
+// The field values wait in prevMetR and are placed on the nearest detected trees by the first segmentation.
+const loadSample=useCallback(async()=>{setMsg(L?"Örnek veri indiriliyor...":"Downloading the sample data...");
+  try{const[lz,mt]=await Promise.all([fetch(SAMPLE_URL),fetch(SAMPLE_META_URL)]);if(!lz.ok||!mt.ok)throw new Error(L?"Örnek veri indirilemedi (internet bağlantısını kontrol edin).":"The sample data could not be downloaded (check the internet connection).");
+    const meta=await mt.json(),file=new File([await lz.arrayBuffer()],"fora_sample_CULS_plot2.laz");
+    if(!(await handleFile(file)))return;
+    prevMetR.current=meta.trees.filter(t=>t.dbh!=null).map(t=>({id:t.id,cx:t.e,cy:t.n,cd:t.cd,dbhManual:String(t.dbh)}));setSample(true);sampleR.current=true;setSSR(1.5);
+    setMsg(L?`✓ Örnek veri: FOR-instance, CULS 2 numaralı alan (Puliti ve ark. 2023, CC BY 4.0), seyreltilmiş. Bu sık meşcere için arama yarıçapı 1.5 m'ye ayarlandı. Seg sekmesinde ağaçları bulun; arazide çapı ölçülmüş ${prevMetR.current.length} ağaçtan eşleşenlerin çapı DBH₂ sütununa yerleşir.`:`✓ Sample data: FOR-instance, CULS plot 2 (Puliti et al. 2023, CC BY 4.0), thinned. The search radius was set to 1.5 m for this dense stand. Detect the trees in the Seg tab; of the ${prevMetR.current.length} trees with a field-measured DBH, those that match a detected tree get it in the DBH₂ column.`);
+  }catch(err){setMsg("⚠ "+err.message);}},[L,handleFile]);
 // apply the ground setting to the loaded file; segmentation must then be run again (field measurements are carried over)
 const applyGround=useCallback((src,dtm)=>{const pts=dR.current;if(!pts)return;const g=groundFor(pts,src,dtm);if(g.fallback)setDtmSrc("auto");
   const hadSeg=!!mR.current;if(mR.current)prevMetR.current=mR.current;
@@ -587,50 +597,26 @@ else if(act==="wheel"){e.preventDefault();setZoom(z=>Math.max(.1,Math.min(50,z*(
 
 // --- render ---
 if(!data)return(
-<div style={{fontFamily:"'Geist Mono',monospace",background:dk,color:tx,height:"100vh",display:"flex",alignItems:"center",justifyContent:"center",flexDirection:"column",gap:14}}>
-<div style={{fontSize:22,fontWeight:800,color:ac,letterSpacing:4}}>◆ FORA</div>
-<div style={{fontSize:11,color:txD,letterSpacing:1}}>FORest Analysis Platform</div>
-<label style={{padding:"12px 36px",background:ac+"15",color:ac,border:`1px solid ${ac}44`,borderRadius:8,cursor:"pointer",fontSize:13,fontWeight:700,marginTop:10}}>
-{L?"LAS / LAZ Dosyası Yükle":"Load LAS / LAZ File"}<input type="file" accept=".las,.laz" onChange={handleFile} style={{display:"none"}}/></label>
-<div style={{padding:10,background:pn2,border:`1px solid ${bd}`,borderRadius:6,maxWidth:380,marginTop:4}}>
-<div style={{fontSize:10,fontWeight:700,color:txM,marginBottom:6,letterSpacing:.5}}>{L?"YER MODELİ (OPSİYONEL)":"GROUND MODEL (OPTIONAL)"}</div>
+<Landing L={L} setLang={setLang} onFile={handleFile} onSample={loadSample} busy={/\.\.\.$|…$/.test(msg)} message={msg} version={FORA_VERSION} repo={FORA_REPO} doi={FORA_DOI} articleDoi={FORA_PAPER_DOI} bibtex={FORA_BIBTEX}
+groundPanel={<div>
 <label style={{fontSize:10,color:tx,display:"flex",alignItems:"center",gap:4,marginBottom:3,cursor:"pointer"}}><input type="radio" name="dtmSrcL" checked={dtmSrc==="auto"} onChange={()=>{setDtmSrc("auto");applyGround("auto",null);}} style={{margin:0}}/>{L?"Otomatik (grid min-Z)":"Auto (grid min-Z)"}</label>
 <label style={{fontSize:10,color:tx,display:"flex",alignItems:"center",gap:4,marginBottom:3,cursor:"pointer"}}><input type="radio" name="dtmSrcL" checked={dtmSrc==="external"} onChange={()=>{setDtmSrc("external");if(extDTM)applyGround("external",extDTM);}} style={{margin:0}}/>{L?"Harici DTM yükle":"External DTM"}</label>
 {dtmSrc==="external"&&(<><label style={{padding:"4px 8px",background:ac+"15",color:ac,border:`1px solid ${ac}44`,borderRadius:4,cursor:"pointer",fontSize:10,display:"inline-block",marginTop:4}}>{extDTM?(L?"DTM Değiştir":"Change DTM"):(L?"DTM Seç":"Select DTM")}<input type="file" accept=".tif,.tiff,.asc,.txt,.xyz,.csv" onChange={handleDTM} style={{display:"none"}}/></label><div style={{fontSize:9,color:txM,marginTop:3,lineHeight:1.4}}>{L?"Desteklenen: GeoTIFF (.tif/.tiff), ESRI ASCII (.asc/.txt) veya XYZ zemin (.xyz/.csv)":"Supported: GeoTIFF (.tif/.tiff), ESRI ASCII (.asc/.txt), or XYZ ground (.xyz/.csv)"}</div>{extDTM&&<div style={{fontSize:10,color:gn2,marginTop:4,fontWeight:600}}>✓ DTM {L?"yüklendi":"loaded"}: {extDTM.w}×{extDTM.h} {L?"hücre":"cells"}</div>}</>)}
-</div>
-{msg&&<div style={{color:msg.startsWith("⚠")?og:msg.startsWith("✓")?gn2:ac,fontSize:11,maxWidth:400,textAlign:"center"}}>{msg}</div>}
+</div>}
+extra={<>
 {showLaz&&<div style={{fontSize:9,color:txM,lineHeight:1.8,padding:8,background:dk=="#080b10"?"#111":"#eee",borderRadius:6,maxWidth:360,marginTop:4}}>
 <div style={{fontSize:10,fontWeight:700,color:og,marginBottom:6}}>{L?"LAZ açılamadı. LAS'a dönüştürüp yükleyebilirsiniz:":"Could not open the LAZ. Convert it to LAS and load that:"}</div>
 <div><b>CloudCompare:</b> File→Open .laz→Save As .las</div>
 <div><b>R:</b> <code>readLAS("f.laz") |&gt; writeLAS("f.las")</code></div>
 <div><b>LAStools:</b> <code>las2las -i f.laz -o f.las</code></div>
 <div><b>PDAL:</b> <code>pdal translate f.laz f.las</code></div></div>}
-<div style={{color:txD,fontSize:9,marginTop:4}}>LAS / LAZ 1.2–1.4</div>
-<div style={{display:"flex",gap:8,marginTop:8}}><button style={BT(L)} onClick={()=>setLang("TR")}>TR</button><button style={BT(!L)} onClick={()=>setLang("EN")}>EN</button></div>
-{/* ATIF FOOTER */}
-<div style={{marginTop:18,paddingTop:12,borderTop:`1px solid ${bd}`,maxWidth:420,textAlign:"center"}}>
-<div style={{fontSize:9,color:txM,lineHeight:1.7}}>FORA v{FORA_VERSION} · MIT License · Burhan Gencal</div>
-<div style={{fontSize:9,color:txD,lineHeight:1.7}}>Bursa Technical University, Faculty of Forestry</div>
-<div style={{display:"flex",gap:12,justifyContent:"center",marginTop:6,fontSize:9}}>
-<a href={`https://doi.org/${FORA_DOI}`} target="_blank" rel="noopener noreferrer" style={{color:ac,textDecoration:"none"}}>DOI</a>
-<a href={FORA_REPO} target="_blank" rel="noopener noreferrer" style={{color:ac,textDecoration:"none"}}>GitHub</a>
-<a href={`${FORA_REPO}/blob/main/docs/${L?"KILAVUZ":"MANUAL"}.md`} target="_blank" rel="noopener noreferrer" style={{color:ac,textDecoration:"none"}}>{L?"Kılavuz":"Manual"}</a>
-<button onClick={()=>setShowCite(s=>!s)} style={{background:"none",border:"none",color:ac,cursor:"pointer",fontSize:9,fontFamily:"inherit",padding:0,textDecoration:"underline"}}>{L?"Atıf":"Cite"}</button>
-</div>
-{showCite&&(<div style={{marginTop:8,padding:8,background:pn2,border:`1px solid ${bd}`,borderRadius:6,textAlign:"left"}}>
-<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
-<span style={{fontSize:9,fontWeight:700,color:txM}}>BibTeX</span>
-<button onClick={()=>{navigator.clipboard?.writeText(FORA_BIBTEX).then(()=>{setCiteCopied(true);setTimeout(()=>setCiteCopied(false),1500);});}} style={{...BT(citeCopied),fontSize:9,padding:"2px 8px"}}>{citeCopied?(L?"✓ Kopyalandı":"✓ Copied"):(L?"Kopyala":"Copy")}</button></div>
-<pre style={{fontSize:8,color:tx,margin:0,whiteSpace:"pre-wrap",wordBreak:"break-word",fontFamily:"inherit",lineHeight:1.4}}>{FORA_BIBTEX}</pre>
-<div style={{fontSize:8,color:txD,marginTop:6,lineHeight:1.5}}>{L?"Yazılımı kullanırsanız lütfen SoftwareX makalesine ve yukarıdaki Zenodo kaydına atıf verin. Makale: ":"If you use this software, please cite the SoftwareX article and the Zenodo record above. Article: "}<a href={`https://doi.org/${FORA_PAPER_DOI}`} target="_blank" rel="noopener noreferrer" style={{color:ac}}>doi.org/{FORA_PAPER_DOI}</a></div>
-</div>)}
-</div></div>);
+</>}/>);
 
 return(
 <div style={{fontFamily:"'Geist Mono',monospace",background:dk,color:tx,height:"100vh",display:"flex",flexDirection:"column",overflow:"hidden"}}>
 {/* HEADER */}
 <div style={{padding:"4px 10px",background:pn2,borderBottom:`1px solid ${bd}`,display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",fontSize:10}}>
-<span style={{color:ac,fontWeight:800,fontSize:11,letterSpacing:3}}>◆ FORA</span>
+<span style={{color:ac,fontWeight:800,fontSize:11,letterSpacing:3,display:"inline-flex",alignItems:"center",gap:5}}><Logo size={15} ring={ac} dot={og}/>FORA</span>
 <span style={{fontSize:9,color:txD,background:ac+"11",padding:"1px 5px",borderRadius:3}}>{(aP.x.length/1e3).toFixed(0)}K</span>
 {segs&&<span title={L?"Ölçülen ağaç (≥5 nokta) / bulunan segment":"Measured trees (≥5 points) / detected segments"} style={{fontSize:9,color:gn2,background:gn2+"11",padding:"1px 5px",borderRadius:3}}>{met?`${met.length} / ${segs.count}`:segs.count} {L?"ağaç":"trees"}</span>}
 {msg&&<span style={{color:og}}>{msg}</span>}<div style={{flex:1}}/>
@@ -783,6 +769,7 @@ return(
 {ap&&<div style={{fontSize:9,color:txM,marginBottom:4}}>{L?"Uygulanan tür: ":"Applied species: "}<span style={{color:gn2}}>{spName(ap,L)}</span>{ap.id!==sp&&<span style={{color:og}}>{L?" · seçim değişti, Uygula'ya basın":" · selection changed, press Apply"}</span>}</div>}
 <div style={{fontSize:8,color:txM,marginBottom:6,padding:6,background:ac+"11",border:`1px solid ${ac}33`,borderRadius:4,lineHeight:1.4}}>{L?"H, CD ve DBH₁: FORA'nın otomatik tahminleri. H₂, CD₂ ve DBH₂: sahada ölçtüğünüz değerler (isteğe bağlı), İstat sekmesinde karşılaştırılır.":"H, CD and DBH₁: FORA's automatic estimates. H₂, CD₂ and DBH₂: your field measurements (optional), compared in the Stats tab."}</div>
 {!ap&&<div style={{fontSize:9,color:og,marginBottom:6,padding:"4px 6px",background:og+"11",borderRadius:4,lineHeight:1.4}}>{L?"DBH₁ boş: yukarıdan tür seçip Uygula'ya basın.":"DBH₁ is empty: pick a species above and press Apply."}</div>}
+{sample&&<div style={{fontSize:9,color:txM,marginBottom:6,padding:"4px 6px",background:ac+"11",border:`1px solid ${ac}33`,borderRadius:4,lineHeight:1.4}}>{L?<>Örnek veri: Çekya'da bir sarıçam meşceresi (<a href={`https://doi.org/${SAMPLE_DOI}`} target="_blank" rel="noopener noreferrer" style={{color:ac}}>FOR-instance</a>, CC BY 4.0). DBH₂ sütunundaki değerler arazide ölçülmüştür. FORA'nın çap modelleri Türkiye'deki meşcerelerde geliştirildi; bu meşcerede DBH₁ arazi ölçümünden belirgin biçimde yüksek çıkar. Farkı İstat sekmesinde görebilirsiniz.</>:<>Sample data: a Scots pine stand in the Czech Republic (<a href={`https://doi.org/${SAMPLE_DOI}`} target="_blank" rel="noopener noreferrer" style={{color:ac}}>FOR-instance</a>, CC BY 4.0). The DBH₂ values were measured in the field. FORA's diameter models were fitted on stands in Türkiye; in this stand DBH₁ comes out clearly higher than the field values. See the difference in the Stats tab.</>}</div>}
 {oor>0&&<div style={{fontSize:9,color:og,marginBottom:6,padding:"4px 6px",background:og+"11",borderRadius:4,lineHeight:1.4}}>{L?`${oor} ağacın boyu bu türün modelinin geçerli aralığı dışında; DBH₁ (ve biyokütle) hesaplanamadı (–).`:`${oor} trees are outside this species model's height range; DBH₁ (and biomass) not computed (–).`}</div>}
 {hOut>0&&<div style={{fontSize:9,color:og,marginBottom:6,padding:"4px 6px",background:og+"11",borderRadius:4,lineHeight:1.4}}>{L?`${hOut} ağacın boyu modelin veri aralığı dışında (${ap.hr[0]}–${ap.hr[1]} m); bu ağaçların DBH₁ değeri dışkestirimdir.`:`${hOut} trees are taller or shorter than the model's data (${ap.hr[0]}–${ap.hr[1]} m); their DBH₁ is extrapolated.`}</div>}
 {met.length>PG&&(()=>{const np=Math.ceil(met.length/PG),pg=Math.min(mPage,np-1),a=pg*PG+1,b=Math.min(met.length,(pg+1)*PG);return(<div style={{display:"flex",alignItems:"center",gap:4,fontSize:9,color:txM,marginBottom:4}}><button style={{...BT(false),padding:"1px 7px"}} disabled={pg===0} onClick={()=>setMPage(0)} title={L?"İlk sayfa":"First page"}>«</button><button style={{...BT(false),padding:"1px 7px"}} disabled={pg===0} onClick={()=>setMPage(pg-1)}>‹</button><span style={{flex:1,textAlign:"center"}}>{L?`${a}–${b} / ${met.length} ağaç`:`${a}–${b} of ${met.length} trees`}</span><button style={{...BT(false),padding:"1px 7px"}} disabled={pg>=np-1} onClick={()=>setMPage(pg+1)}>›</button><button style={{...BT(false),padding:"1px 7px"}} disabled={pg>=np-1} onClick={()=>setMPage(np-1)} title={L?"Son sayfa":"Last page"}>»</button></div>);})()}

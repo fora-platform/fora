@@ -46,3 +46,6 @@ sample_data/
 !test_data/*.laz
 # OS
 .Trash/
+
+# and the sample plot offered on the start page (FOR-instance, CC BY 4.0; see README)
+!public/sample/*.laz

@@ -5,6 +5,43 @@ All notable changes to FORA will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0] - 2026-12-08
+
+### Added
+
+- Start page: the screen shown before a file is loaded is now a home page with
+  an interactive 3D view of a real UAV-LiDAR plot (rotate, zoom, click a
+  labelled tree to read its height, crown diameter and field-measured DBH), a
+  drop zone for LAS/LAZ (a file can be dropped anywhere on the page), and a
+  short description of the workflow, the features and how to cite. Loading a
+  file opens the program as before; the address is unchanged. English and
+  Turkish.
+- "Try with sample data": opens plot 2 of the CULS collection of FOR-instance
+  (Puliti et al. 2023, https://doi.org/10.5281/zenodo.8287792, CC BY 4.0;
+  thinned to 1 million points, class codes mapped to ASPRS codes) in the
+  program. The search radius is set to 1.5 m for this dense stand, and after
+  segmentation the field-measured DBH of the labelled trees that match a
+  detected tree is placed in the DBH₂ column. A note in the Metrics tab says
+  that FORA's DBH models were fitted in Türkiye and give clearly higher values
+  than the field measurements in this stand.
+- New logo (crown contour rings seen from above with the tree-top point):
+  favicon, application icons, start page and program header.
+
+### Changed
+
+- The external DTM choice on the start screen moved into a collapsed
+  "Advanced: ground model" row under the drop zone. It can still be changed
+  later in Tools → Ground (DTM).
+- The BibTeX box moved into the "Science" section of the start page.
+- `manifest.json` named the application "React App"; it now says FORA.
+- Version reported in the interface, package.json, CITATION.cff and README
+  aligned at 1.11.0.
+
+### Fixed
+
+- README said DBH models cover 8 species; the program has 7 species (nine
+  models, three of them regional models for Calabrian pine).
+
 ## [1.10.0] - 2026-12-01
 
 ### Added

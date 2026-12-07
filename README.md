@@ -3,7 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)](https://reactjs.org/)
 [![Three.js](https://img.shields.io/badge/Three.js-r128-000000?logo=three.js)](https://threejs.org/)
-[![Version](https://img.shields.io/badge/version-1.10.0-brightgreen.svg)](https://github.com/fora-platform/fora/releases)
+[![Version](https://img.shields.io/badge/version-1.11.0-brightgreen.svg)](https://github.com/fora-platform/fora/releases)
 
 **FORA** is an open-source, browser-based platform for processing forest LiDAR point clouds at the individual-tree and stand levels. All computation runs entirely on the client side — no installation, no server, no programming knowledge required, and point cloud data never leaves the user's device.
 
@@ -22,12 +22,23 @@
 - **Variable window size** — four presets (Pine, Deciduous, Combined, Linear-boreal) plus a custom-coefficient entry (linear or quadratic) for site-specific calibration
 - **Crown projection** — bounding box, convex hull, or concave hull (KNN-based)
 - **Area-based metrics** — height percentiles (H5–H99), density ratios (D1–D9), canopy cover (CC₁.₃), and variability statistics
-- **Allometric DBH estimation** for 8 Turkish tree species
+- **Allometric DBH estimation** for 7 tree species in Türkiye (nine models: Calabrian pine has three regional ones)
 - **Aboveground biomass** for *Pinus brutia* (five components)
 - **Carbon estimate** for *Pinus brutia* following IPCC 2006 (below-ground biomass, carbon, CO₂ equivalent; coefficients shown and adjustable; estimates, not field-validated)
 - **Vertical transect profile** analysis
 - **Multi-format export** (CSV, optionally with `;` and a decimal comma for spreadsheets with European regional settings; PNG) and a **PDF inventory report**
+- **Start page with sample data** — an interactive 3D view of a real UAV-LiDAR plot, a drop zone for LAS/LAZ, and a "Try with sample data" button that opens the plot in the program with the field-measured DBH of its labelled trees
 - **Bilingual UI** (English/Turkish), fully offline after first load (the LAZ and PDF components load the first time they are used)
+
+## Sample data
+
+The start page and the "Try with sample data" button use plot 2 of the CULS collection (an even-aged Scots pine stand north of Prague, Czech Republic; Riegl VUX-1 UAV) from:
+
+> Puliti, S., Pearse, G., Surový, P., Wallace, L., Hollaus, M., Wielgosz, M., Astrup, R. (2023). FOR-instance: a UAV laser scanning benchmark dataset for semantic and instance segmentation of individual trees. Zenodo. https://doi.org/10.5281/zenodo.8287792 — licensed CC BY 4.0.
+
+Changes made for FORA: the plot was thinned at random from 3.9 million to 1 million points (`public/sample/fora_sample_CULS_plot2.laz`), and the dataset's own class codes were mapped to ASPRS codes (terrain → 2 ground; stem, live and woody branches → 5 high vegetation; out-points → 1 unclassified). The start-page scene (`public/sample/hero.pts`, 160,000 points) and the tree list with field DBH (`hero.json`) come from the same plot. The scripts are in `tools/`.
+
+FORA's DBH models were fitted on stands in Türkiye. In this Czech stand the Scots pine model gives DBH₁ values clearly above the field measurements (about 20 cm on average for the labelled trees, computed from the labelled points); the sample shows both so the difference can be seen in the Stats tab.
 
 ## Quick start
 

@@ -1,4 +1,4 @@
-# FORA Kullanım Kılavuzu (v1.10)
+# FORA Kullanım Kılavuzu (v1.11)
 
 FORA, İHA (drone) LiDAR nokta bulutlarından orman envanteri çıkaran, tarayıcıda çalışan ücretsiz bir araçtır.
 
@@ -65,6 +65,8 @@ Sekmelerin sırası iş akışıyla birebir aynı değil. Bu kılavuzdaki sıray
 
 ## 1. Dosyayı yükle
 
+- FORA **açılış sayfasıyla** açılır. Dosyanı sayfanın herhangi bir yerine bırak ya da **Dosya seç**'e bas. Sayfadaki 3D sahne, döndürüp yakınlaştırabileceğin ve tıklayabileceğin gerçek bir İHA-LiDAR alanıdır; yalnızca tanıtım içindir, kendi dosyanı etkilemez.
+- **Kendi dosyan yok mu?** **Örnek veriyle dene**'ye bas. FORA, Çekya'dan bir sarıçam alanını (FOR-instance, Puliti ve ark. 2023, CC BY 4.0; 1 milyon nokta, 7 MB) indirip açar. Bu sık meşcere için Seg arama yarıçapı 1.5 m'ye ayarlanır. Seg'i çalıştırınca, etiketli ağaçların arazide ölçülmüş çapı, FORA'nın onlarla eşleştirdiği ağaçların DBH₂ sütununda görünür. FORA'nın çap modelleri Türkiye'de geliştirildi ve bu meşcerede arazi ölçümünden belirgin biçimde yüksek değer (DBH₁) verir; farkı İstat sekmesi gösterir.
 - **LAS** ya da **LAZ** seçebilirsin. LAZ, sıkıştırılmış LAS'tır ve FORA onu kendisi açar. Ekranda "LAZ açılıyor..." yazar; büyük dosyalarda birkaç saniye sürebilir.
 - Yükleyince FORA zemini bulur ve her noktanın **zeminden yüksekliğini** hesaplar. Buna normalizasyon denir.
 - **5 milyondan fazla nokta varsa** FORA dosyayı düzenli aralıklarla seyreltir (her k'ıncı noktayı alır) ve **bütün hesapları bu seyreltilmiş bulutla yapar**. Araç → LAS Dosyası panelinde "gösterilen / toplam" olarak görürsün. Tam yoğunlukta çalışmak istiyorsan dosyayı önceden küçük parçalara böl (örneğin LAStools ya da PDAL ile).
@@ -85,7 +87,7 @@ Sekmelerin sırası iş akışıyla birebir aynı değil. Bu kılavuzdaki sıray
 - *Koordinatlar enlem/boylam (derece) görünüyor.* Fotogrametri çıktılarında sık görülür: bulut 3D'de ince dikey bir çizgi gibi görünür, kapsam 0 × 0 m yazar. Dosyayı metre birimli, projeksiyonlu bir sisteme dönüştürüp yeniden yükle.
 - *Yatay birim feet.* FORA metre varsayar; boy, taç ve alan değerleri yanlış olur.
 
-**LAZ açılmazsa** açılış ekranında LAS'a dönüştürme yolları çıkar: CloudCompare, R, LAStools, PDAL.
+**LAZ açılmazsa** açılış sayfasında LAS'a dönüştürme yolları çıkar: CloudCompare, R, LAStools, PDAL.
 
 ---
 
@@ -94,7 +96,7 @@ Sekmelerin sırası iş akışıyla birebir aynı değil. Bu kılavuzdaki sıray
 - **Otomatik (grid min-Z):** Varsayılan budur. Her hücredeki en alçak nokta zemin sayılır.
 - **Harici DTM:** Alt tabakası yoğun alanlarda zemini daha iyi verir. Desteklenen biçimler: GeoTIFF (.tif), ESRI ASCII (.asc / .txt), XYZ / CSV.
 
-Zemini LAS'ı yüklemeden önce açılış ekranında ya da sonradan **Araç → Yer (DTM)** bölümünde seçebilirsin: **Harici DTM**'i seç ve dosyanı göster. Seçim **yüklü dosyaya hemen uygulanır**. Daha önce Seg yaptıysan ağaçlar, Metrik tablosu ve Alan sonuçları silinir: Seg'i yeniden çalıştır (saha ölçümlerin taşınır, bkz. Kural 2).
+Zemini LAS'ı yüklemeden önce açılış sayfasında (bırakma alanının altındaki **Gelişmiş: zemin modeli** satırını aç) ya da sonradan **Araç → Yer (DTM)** bölümünde seçebilirsin: **Harici DTM**'i seç ve dosyanı göster. Seçim **yüklü dosyaya hemen uygulanır**. Daha önce Seg yaptıysan ağaçlar, Metrik tablosu ve Alan sonuçları silinir: Seg'i yeniden çalıştır (saha ölçümlerin taşınır, bkz. Kural 2).
 
 DTM'in yüksekliği LAS'la 50 m'den fazla uyuşmazsa FORA DTM'i kullanmaz, otomatik moda geçer ve seni uyarır.
 
@@ -321,7 +323,7 @@ En az 3 ağaca saha ölçümü girmen gerekiyor. DBH için ayrıca türün uygul
 Dosyan 5 milyon noktadan büyük, bu yüzden FORA onu seyreltti (bkz. bölüm 1).
 
 **LAZ açılmıyor.**
-Sayfayı yenileyip tekrar dene; ilk LAZ açılışında küçük bir bileşen indirilir ve bunun için internet gerekir. Yine olmazsa açılış ekranındaki yollardan biriyle dosyayı LAS'a dönüştür.
+Sayfayı yenileyip tekrar dene; ilk LAZ açılışında küçük bir bileşen indirilir ve bunun için internet gerekir. Yine olmazsa açılış sayfasında gösterilen yollardan biriyle dosyayı LAS'a dönüştür.
 
 **CSV'yi Excel'de açınca sayılar bozuk ya da hepsi tek sütunda görünüyor.**
 Türkçe Excel ondalık ayırıcı olarak virgül bekler. CSV düğmesinin yanındaki **Türkçe Excel** kutusunu işaretleyip yeniden indir (bkz. bölüm 12). Standart CSV'yi açmak istersen Excel'de **Veri → Metinden/CSV'den** ile içe aktar ve ondalık ayırıcı olarak **nokta** seç.
@@ -344,6 +346,6 @@ FORA'yı bir çalışmada kullanırsan lütfen atıf ver:
 - **Makale:** SoftwareX — https://doi.org/10.1016/j.softx.2026.102927
 - **Yazılım (her zaman en son sürüm):** Zenodo — https://doi.org/10.5281/zenodo.19546162
 
-Uygulamanın açılış ekranındaki **Atıf** butonu BibTeX metnini verir.
+Açılış sayfasının **Bilimsel dayanak** bölümü BibTeX metnini verir.
 
 FORA açık kaynaktır (MIT lisansı): https://github.com/fora-platform/fora
