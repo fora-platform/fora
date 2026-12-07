@@ -163,3 +163,19 @@ test("decimal-comma CSV: numbers get a comma, fields a semicolon, text stays", (
   assert.equal(lines[6], 'note;"a, b; c"');
   assert.equal(lines[7], "x;1e-3");
 });
+
+// ---------- start page scene and sample data (v1.11) ----------
+test("sample data: scene file matches its description; every labelled tree has a field DBH", async () => {
+  const { statSync } = await import("node:fs");
+  const meta = JSON.parse(readFileSync(new URL("../public/sample/hero.json", import.meta.url), "utf8"));
+  assert.equal(statSync(new URL("../public/sample/hero.pts", import.meta.url)).size, meta.n * 7);   // int16 x,y,z + uint8 tree
+  assert.equal(meta.epsg, 25833);
+  assert.ok(meta.trees.length >= 10);
+  for (const t of meta.trees) {
+    assert.ok(t.h > 5 && t.h <= meta.maxH && t.cd > 1 && t.dbh > 5, `tree ${t.id}`);
+    assert.ok(Math.abs(t.e - meta.e0 - t.x) < 0.02 && Math.abs(t.n - meta.n0 - t.y) < 0.02);
+  }
+  const b = readFileSync(new URL("../public/sample/fora_sample_CULS_plot2.laz", import.meta.url));
+  const crs = readCRS(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  assert.deepEqual([crs.epsg, crs.units], [25833, "metre"]);
+});

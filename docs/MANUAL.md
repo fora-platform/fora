@@ -65,6 +65,8 @@ The tab order is not exactly the workflow order. Follow the order in this manual
 
 ## 1. Load the file
 
+- FORA opens on its **start page**. Drop your file anywhere on the page, or press **Choose a file**. The 3D scene on the page is a real UAV-LiDAR plot you can rotate, zoom and click; it is only an illustration and has no effect on your own file.
+- **No file of your own?** Press **Try with sample data**. FORA downloads a Scots pine plot from the Czech Republic (FOR-instance, Puliti et al. 2023, CC BY 4.0; 1 million points, 7 MB) and opens it. For this dense stand the Seg search radius is set to 1.5 m. After you run Seg, the DBH measured in the field for the labelled trees appears in the DBH₂ column of the trees FORA matched to them. FORA's DBH models were fitted in Türkiye and give clearly higher values (DBH₁) than the field measurements in this stand; the Stats tab shows the difference.
 - You can pick **LAS** or **LAZ**. LAZ is compressed LAS, and FORA opens it by itself. The screen shows "Decompressing LAZ…"; large files can take a few seconds.
 - On load, FORA finds the ground and computes each point's **height above ground**. This is called normalisation.
 - **If a file has more than 5 million points**, FORA thins it at regular intervals (every k-th point) and **runs every calculation on the thinned cloud**. Tools → LAS File shows this as "shown / total". To work at full density, split the file into smaller tiles beforehand (for example with LAStools or PDAL).
@@ -85,7 +87,7 @@ The tab order is not exactly the workflow order. Follow the order in this manual
 - *The coordinates look like latitude/longitude (degrees).* Common in photogrammetry exports: the cloud appears as a thin vertical line in 3D and the extent reads 0 × 0 m. Convert the file to a projected system in metres and load it again.
 - *Horizontal units are feet.* FORA assumes metres, so heights, crowns and areas would be wrong.
 
-**If a LAZ will not open**, the start screen shows ways to convert it to LAS: CloudCompare, R, LAStools, PDAL.
+**If a LAZ will not open**, the start page shows ways to convert it to LAS: CloudCompare, R, LAStools, PDAL.
 
 ---
 
@@ -94,7 +96,7 @@ The tab order is not exactly the workflow order. Follow the order in this manual
 - **Auto (grid min-Z):** This is the default. The lowest point in each grid cell is taken as ground.
 - **External DTM:** Gives a better ground surface under dense understorey. Supported formats: GeoTIFF (.tif), ESRI ASCII (.asc / .txt), XYZ / CSV.
 
-You can choose the ground on the start screen before loading the LAS, or later in **Tools → Ground (DTM)**: choose **External DTM** and select the file. The choice is **applied to the loaded file at once**. If you had already run Seg, the trees, the Metrics table and the Area results are cleared: run Seg again (your field values are carried over, see Rule 2).
+You can choose the ground on the start page before loading the LAS (open **Advanced: ground model** under the drop zone), or later in **Tools → Ground (DTM)**: choose **External DTM** and select the file. The choice is **applied to the loaded file at once**. If you had already run Seg, the trees, the Metrics table and the Area results are cleared: run Seg again (your field values are carried over, see Rule 2).
 
 If the DTM's elevation differs from the LAS by more than 50 m, FORA does not use it, switches back to auto mode and tells you.
 
@@ -321,7 +323,7 @@ Run Seg first, then press Calculate in Area again.
 Your file has more than 5 million points, so FORA thinned it (see section 1).
 
 **A LAZ will not open.**
-Reload the page and try again; the first LAZ needs a small component to be downloaded, which requires an internet connection. If it still fails, convert the file to LAS using one of the options on the start screen.
+Reload the page and try again; the first LAZ needs a small component to be downloaded, which requires an internet connection. If it still fails, convert the file to LAS using one of the options shown on the start page.
 
 **The cloud is a thin vertical line in 3D, or the extent reads 0 × 0 m.**
 The X/Y coordinates are latitude/longitude in degrees (see section 1). Convert the file to a projected system in metres, for example UTM or TUREF / TM.
@@ -344,6 +346,6 @@ If you use FORA in your work, please cite it:
 - **Paper:** SoftwareX — https://doi.org/10.1016/j.softx.2026.102927
 - **Software (always the latest version):** Zenodo — https://doi.org/10.5281/zenodo.19546162
 
-The **Cite** button on the start screen gives you the BibTeX entry.
+The **Science** section of the start page gives you the BibTeX entry.
 
 FORA is open source (MIT licence): https://github.com/fora-platform/fora
