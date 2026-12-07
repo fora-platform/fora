@@ -1,4 +1,4 @@
-# FORA User Manual (v1.10)
+# FORA User Manual (v1.11)
 
 FORA is a free, browser-based tool that turns UAV (drone) LiDAR point clouds into a forest inventory.
 

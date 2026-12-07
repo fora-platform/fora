@@ -1,4 +1,4 @@
-# FORA Kullanım Kılavuzu (v1.10)
+# FORA Kullanım Kılavuzu (v1.11)
 
 FORA, İHA (drone) LiDAR nokta bulutlarından orman envanteri çıkaran, tarayıcıda çalışan ücretsiz bir araçtır.
 

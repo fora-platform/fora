@@ -5,7 +5,7 @@ All notable changes to FORA will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.11.0] - 2026-12-08
 
 ### Added
 
@@ -34,6 +34,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   later in Tools → Ground (DTM).
 - The BibTeX box moved into the "Science" section of the start page.
 - `manifest.json` named the application "React App"; it now says FORA.
+- Version reported in the interface, package.json, CITATION.cff and README
+  aligned at 1.11.0.
+
+### Fixed
+
+- README said DBH models cover 8 species; the program has 7 species (nine
+  models, three of them regional models for Calabrian pine).
 
 ## [1.10.0] - 2026-12-01
 
