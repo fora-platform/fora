@@ -215,8 +215,8 @@ You can pick the species in two places: at the top of the Metrics tab, or in the
 | Turkey oak (Q. cerris) **[BETA]** | height | no |
 
 - The **Sp** tab says what the chosen species gives (DBH₁ from height, or from height and crown diameter; whether biomass and carbon are available) and its source, and lists all species in a table; click a row to choose it. After **Apply** it says how many trees got a DBH₁.
-- **Oriental beech and stone pine:** an orange note counts the trees whose height lies outside the heights of the trees the model was fitted on (beech 2.5–30 m, stone pine 2.0–19.7 m). Their DBH₁ is still shown but is an extrapolation.
-- **BETA:** The Turkey oak coefficients have not been verified for Türkiye yet. Use the results with care.
+- **Oriental beech and stone pine:** an orange note counts the trees whose height lies outside the heights of the trees the model was fitted on (beech 2.5–30 m, stone pine 2.0–19.7 m). Their DBH₁ is still shown but is an extrapolation. Inside these ranges the estimate can still be weak: the stone pine curve covers the diameters of its data (6–60 cm) only between about 4.4 and 14.3 m of height, and beech DBH₁ changes little with height (24–30 cm for trees of 10–30 m). See [ALLOMETRIC_MODELS.md](../ALLOMETRIC_MODELS.md).
+- **BETA:** The Turkey oak model comes from Sicily and is applied with a fixed stand dominant height (25 m) and dominant diameter (40 cm); in stands that differ from these values its DBH₁ is not a usable estimate (see [ALLOMETRIC_MODELS.md](../ALLOMETRIC_MODELS.md)). Use the results with care.
 - The **"Applied species"** line above the table tells you which species the values come from. If you pick another species from the list but do not press Apply, a "selection changed" warning appears.
 - **If you run Seg again, apply the species again.**
 

@@ -5,6 +5,43 @@ All notable changes to FORA will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Documentation
+
+No change to the program; the documents were corrected after the papers behind
+two DBH models were checked in full on 2026-12-08.
+
+- ALLOMETRIC_MODELS.md, stone pine: Carus & Akguş (2018) is Turkish Journal of
+  Forestry 19(1):1–8, not 19(3):293–299 (the DOI was correct). The three
+  coefficients match Çizelge 4. They were fitted on 4,742 of the 5,885 trees
+  (208 of 259 plots), which the file gave as 5,885. New notes: over the
+  diameters of the data (6–60 cm) the inverted curve covers 4.4–14.3 m, a
+  narrower range than the 2.0–19.7 m the program applies; trees shorter than
+  4.41 m get 2.7 cm; the paper ranks model m13 first and m8, which FORA uses,
+  sixth; the coefficients of the paper's Çizelge 7 do not reproduce its data.
+- ALLOMETRIC_MODELS.md, Turkey oak: Cimini & Salvati (2011) is now cited by
+  its English title, and the model is described as the paper describes it (a
+  Chapman–Richards curve generalised with dominant height and diameter, not a
+  GADA site-index form). The two coefficients match Table 4. The data ranges
+  are given. New note: the fixed stand values Hdom = 25 m and Ddom = 40 cm are
+  FORA's, lie outside the paper's data, and make DBH₁ unusable in stands that
+  differ from them (7.1 cm instead of 24.4 cm for a 12.16 m tree in a stand
+  with the paper's mean values).
+- ALLOMETRIC_MODELS.md, oriental beech: new note that with the stand values
+  FORA substitutes, DBH₁ varies only from 24.1 cm at 10 m to 30.4 cm at 30 m.
+- ALLOMETRIC_MODELS.md, page numbers of two more references corrected from
+  their Crossref records (the DOIs were correct): Ercanlı (2015) is Revista
+  Chapingo Serie Ciencias Forestales y del Ambiente 21(2):185–202, not 221–232;
+  Sönmez et al. (2016) is Šumarski list 140(11–12):567–576, not 569–577.
+- Manual (Turkish and English): the same cautions for stone pine, beech and
+  Turkey oak in the species section, with a link to ALLOMETRIC_MODELS.md.
+- ROADMAP: v2.0 named as the next release and the technical items renumbered
+  v2.1; a list of ideas added ("Later"); the results of the source check
+  entered under v2.0, including the corrections it found for the model library
+  of v2.0 (ten Turkish biomass models confirmed against their papers; one
+  correction factor and one missing model to fix).
+
 ## [1.11.0] - 2026-12-08
 
 ### Added
