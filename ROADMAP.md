@@ -6,8 +6,9 @@ a pull request, and listed in [CHANGELOG.md](CHANGELOG.md) when released.
 
 Status: ✅ done · 🔧 in progress · ⏳ planned · 🔬 needs a scientific decision
 
-Order from here: **v2.0** next, then **v2.1** (the technical items planned earlier as
-v1.12), then the ideas at the end, starting with those marked ★.
+Order from here: **v2.0** next, then **v2.1** (the technical items first planned as
+v1.12, and the interface items left after v1.12), then the ideas at the end, starting
+with those marked ★.
 
 ---
 
@@ -51,7 +52,7 @@ v1.12), then the ideas at the end, starting with those marked ★.
 |---|---|---|
 | ✅ | Warn when coordinates are in degrees | Photogrammetry exports (e.g. Agisoft Metashape) often keep WGS 84 latitude/longitude while Z is in metres: the cloud then appears as a single vertical line in 3D, the extent reads 0 × 0 m and segmentation fails. FORA now warns on loading when X/Y fall within latitude/longitude limits with a horizontal extent below one unit, or when the file's CRS is geographic, and asks for a projected CRS in metres. Also warns when the horizontal units are feet. Automatic conversion is not done. |
 | ✅ | Coordinate system: read, warn, choose | Read from the file (GeoKey directory in LAS 1.0–1.4, WKT in LAS 1.4, also in the extended records) and shown with EPSG code and name. When the file has none, the panel says so and offers a list for Türkiye and Europe (TUREF / TM, WGS 84 / UTM, ED50 / UTM, ETRS89 / UTM) or an EPSG box; the choice is written in the PDF report. Prerequisite for the background maps in v2.1. |
-| ✅ | Metrics table pagination | 200 trees per page; selecting a tree on the map opens its page. |
+| ✅ | Metrics table pagination | 200 trees per page. (This row also said that selecting a tree on the map opens its page; that became possible in v1.12.) |
 | ✅ | Keep field measurements when segmentation is re-run | H₂, CD₂ and DBH₂ move to the nearest new tree by crown centre, one to one, within 1.5 m or half the crown diameter; the message reports how many were carried over and how many were not. |
 | ✅ | Apply an external DTM to the loaded file | The ground setting is applied at once; segmentation results are cleared and must be re-run. |
 | ✅ | CSV for spreadsheets with a decimal comma | Optional `;`-separated export with decimal commas for the tree and area CSV files ("Türkçe Excel" in the Turkish interface). |
@@ -68,11 +69,32 @@ v1.12), then the ideas at the end, starting with those marked ★.
 | ✅ | Sample data button | "Try with sample data" opens a real UAV-LiDAR plot inside the program, so visitors can try segmentation and metrics without a file of their own. Planned source: one plot of the CULS collection (Czech Republic, conifer-dominated, Riegl VUX-1) from FOR-instance (Puliti et al. 2023, https://doi.org/10.5281/zenodo.8287792, CC BY 4.0), thinned and cropped to about 10–20 MB; the attribution and the note that the file was thinned and cropped are shown next to the button and in the README. The same plot replaces the computer-generated stand of the prototype on the start page. Done: CULS plot 2 (34 × 36 m, 20 labelled trees), thinned to 1 million points (7 MB), not cropped; the field DBH of the labelled trees is placed in DBH₂ after segmentation. With the Scots pine model, DBH₁ is about 20 cm above the field values in this stand, which the program says; to be re-checked with the European models of v2.0. |
 | ✅ | New logo | Contour rings of a crown seen from above with the tree-top seed point (the canopy height model and its local maximum; also reads as growth rings). Replaces the favicon, `logo192.png`, `logo512.png` and the mark in the program header; the start page uses it too. The PDF report has no mark, only a text line; putting the logo there is listed under the ideas (program in the start page's visual language). |
 
+## v1.12 — one interface · released 2026-12-13
+
+Brought forward from the ideas list on 2026-12-13: after v1.11 the start page and the
+program looked like two products.
+
+| | Item | Notes |
+|---|---|---|
+| ✅ | Program in the start page's look | Palette, typeface, type sizes and spacing of the start page in the program, dark and light. Both read their colours from `src/theme.js`; a test checks the two palettes for completeness and contrast. The 2D views and the 3D scene use the same palette for background, grid, labels and selection. The colours of the point cloud are unchanged. |
+| ✅ | Tabs in the order of the work | Tools · Clip · Segment · Metrics · Species · Area · Stats · Transect, with full names, in two rows; the side panel is wider. |
+| ✅ | Buttons and settings in words | No symbols on buttons; the main action of each step is amber; settings carry their unit. Clip, Stats and Transect say what to do next and what is missing. |
+| ✅ | Status line | File name, points, trees and the latest message under the top bar. |
+| ✅ | Manual easy to find | "Manual" in the menu of the start page, a card under the drop zone, a "Documentation" section and the footer; "Manual" in the program's top bar. |
+| ✅ | One block about the file | Decided 2026-12-13. Tools: the "Info" block is gone; "LAS file" also gives the height above ground; a clip is summed up in the Clip tab (shape, true area, points, elevation, height above ground). |
+| ✅ | A tree table that explains itself | Decided 2026-12-13. No X and Y columns on screen (the CSV keeps them); a header row groups the columns into FORA's estimates and field measurements, with units, in place of the note above the table; the coordinates of the selected tree are shown above the table. |
+| ✅ | Select a tree on the map | Metrics tab, 2D view: a click on a crown selects the tree, and its row is marked and brought into view. Added so that dropping the X and Y columns does not make it harder to find a tree's row; the manual had described this since v1.10 although it did not exist. The clip centre is set, and the clip outline drawn, only while the Clip tab is open. With a tree selected the others keep part of their colour. |
+| ✅ | Height colours stay | Decided 2026-12-13: the classic blue–green–red ramp stays, so exported figures do not change. The start page's ramp can be added as a second choice later. |
+| ✅ | Logo on the PDF report | The mark of the site in the header band of the report, drawn from the same curves. |
+| ✅ | Field values survive a clip | Found in the last review before the release: a clip and its undo erased the typed H₂, CD₂ and DBH₂ values, although Rule 2 of the manual says they are kept. They now wait for the next segmentation, as after a ground change; the status line says so. |
+| ✅ | Language and theme remembered | Stored in the browser; a first visit starts in Turkish in a Turkish browser, in English otherwise. |
+
 ## v2.0 — international model library · next (branch `v2.0-model-kutuphanesi`)
 
 | | Item | Notes |
 |---|---|---|
-| ⏳ | Bring the branch onto v1.11 | The branch started from v1.9.3, and v1.10 and v1.11 have changed the same files since. A trial merge on 2026-12-08 stopped at six files: `src/App.jsx` in eight places, and README, CHANGELOG, ROADMAP and both manuals. The Sp tab of v1.10 gives way to the v2.0 one; its explanation box and "Applied" line are kept. The start page, the sample data and the other features of v1.10 and v1.11 stay as released. Each further release on `main` adds to this work, which is why v2.0 comes before the technical items. |
+| ⏳ | The branch in the new look | The model library branch was written in the old style. When it is brought onto v1.12, its new Species tab takes the palette, type sizes and button styles of v1.12 (the conversion script of v1.12 is kept for this). |
+| ⏳ | Bring the branch onto v1.12 | The branch started from v1.9.3, and v1.10, v1.11 and v1.12 have changed the same files since. A trial merge on 2026-12-08, onto v1.11, stopped at six files: `src/App.jsx` in eight places, and README, CHANGELOG, ROADMAP and both manuals. v1.12 has since restyled most of the markup of `src/App.jsx` and renamed tabs, buttons and settings in the manuals, so the merge is done in two steps: first onto v1.11, where the eight places are known, then the conversion of v1.12 on the result. The Species tab (Sp in v1.10) gives way to the v2.0 one; its explanation box and "Applied" line are kept. The start page, the sample data and the other features of v1.10 to v1.12 stay as released. Each further release on `main` adds to this work, which is why v2.0 comes before the technical items. |
 | ⏳ | Sample data with the European Scots pine models | The sample plot of v1.11 is a Scots pine stand in the Czech Republic, where FORA's own Scots pine model gives DBH₁ about 20 cm above the field values of the 20 labelled trees. Run the library's DBH models that apply to Scots pine on those trees; if a verified model fits clearly better, make it the default for the sample and say so next to it, otherwise keep the present note. |
 | ✅ | Move species and biomass models out of `App.jsx` | Done on the v2.0 branch, released with v2.0: `src/species.js` (DBH models, unchanged), `src/biomassLibrary.js` (generated from the model-library workbook by `tools/build_biomass_library.py`), `src/modelChoice.js` (species mapping); all tested directly. |
 | ✅ | DBH models outside Türkiye | Done: 31 models in `src/dbhLibrary.js`, generated from the workbook: Jucker et al. 2017 (global and Palearctic by biome and group), Kalliovirta & Tokola 2005, Valbuena Rabadán et al. 2016, Balenović et al. 2015, Gonzalez-Benecke et al. 2014, and for Turkey oak Gencal 2019 (MSc thesis) and Sönmez & Gencal 2023 (Bursa; from height or crown diameter, in the Türkiye group), plus DBH from height fitted directly on the thesis raw data (recommended in that group). In the Sp tab the DBH model is chosen from a list grouped by scope, next to FORA's own Turkish models; the default is the Europe–Mediterranean model, otherwise the Jucker Palearctic model for the biome of the species' main Turkish range. |
@@ -94,6 +116,7 @@ v1.12), then the ideas at the end, starting with those marked ★.
 
 | | Item | Notes |
 |---|---|---|
+| ⏳ | Clip and Transect as tools of the 2D view | Decided 2026-12-13, left from v1.12 on purpose. They are tools of the map, not steps of the work; as two buttons on the 2D view they leave six tabs in one row. |
 | ⏳ | Background under the cloud, user's choice | 2D map background and textured ground in 3D. Options: none (default) · satellite image (online) · street map (online) · own orthophoto (GeoTIFF, e.g. from Agisoft Metashape or Pix4D; offline). Online options need the CRS and a reprojection library; requesting tiles tells the tile server where the area is, so the user is told this once before turning them on. Tile-service terms and attribution to be checked. |
 | ⏳ | Decompress LAZ in a Web Worker | Large files currently freeze the page for a few seconds. |
 | ⏳ | Turkish PDF report | Needs an embedded font. |
@@ -115,12 +138,16 @@ building on it.
 
 | | Item | Effort | Notes |
 |---|---|---|---|
-| ★ | Program in the start page's visual language | S | The start page of v1.11 and the program now look like two products: forest green and amber with a sans-serif face on one side, cyan on near-black with a monospace face on the other. Carry the palette, type and spacing of the start page into the program, in both the dark and the light theme (the program's colours are a handful of values in `App.jsx`), and put the logo on the PDF report, which has only a text line. |
+| ✅ | Program in the start page's visual language | S | Brought forward as v1.12 (see above). The logo on the PDF report is still open there. |
 | ★ | Eye-dome lighting in 3D | M | Shade each point by the depth difference to its neighbours on the screen, so that crowns and stems read as shapes without colour or normals; the shading CloudCompare and Potree offer for point clouds. Needs a depth pass and a screen-space shader in the 3D view, with a switch for weak graphics cards. |
 | | Walk mode | M | A first-person view at eye height that follows the ground, with keyboard and mouse or an on-screen stick on touch screens, so the stand is seen as on foot; the 3D views so far only orbit. |
-| | Tree card in the program | S–M | Click a tree in 2D or 3D for a card like the one on the start page: side silhouette of its points, height, crown diameter, DBH₁, field values and nearest neighbours; optionally saved as an image. |
+| | Tree card in the program | S–M | Since v1.12 a click on a crown in the 2D map selects the tree and shows the coordinates of its crown centre. The card would go further: click a tree in 2D or 3D for a card like the one on the start page: side silhouette of its points, height, crown diameter, DBH₁, field values and nearest neighbours; optionally saved as an image. |
 | | Presentation mode | S | Full-screen 3D that turns slowly and visits the trees one by one with their card; for lectures, conference stands and screen recordings. |
 | | Composed image export | S | The current 2D or 3D view as one image with scale bar, north arrow, legend, the key stand figures and a citation line, ready for a slide or a report. Today's export saves the bare 3D view or the 2D map with tree numbers. |
+| | The start page's height colours in the program | S | As a second choice next to the classic blue–green–red ramp, which stays the default so that exported figures do not change (decided 2026-12-13). |
+| | Manual as a page of the site | S–M | The manual opens on GitHub. Rendered inside the site it would keep the look of the start page and could link to the place in the program it describes. |
+| | Layout for narrow screens | M | On a phone the side panel takes most of the width and leaves little of the view. On a phone or a tablet held upright the panel could sit under the view. |
+| | Turkish names for point classes and window presets | S | In the Turkish interface the ASPRS class names ("Ground", "High vegetation") and the names of the variable-window presets are still in English. |
 | | Colour ramps for colour-blind readers | S | A perceptually uniform ramp for height and intensity as an option, and the tree and layer palettes checked with a colour-blindness simulator. |
 
 ### First visit and teaching

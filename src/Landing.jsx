@@ -9,13 +9,15 @@
 // https://doi.org/10.5281/zenodo.8287792, CC BY 4.0).
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { THEME, FONT, MONO } from "./theme.js";
 
 export const SAMPLE_URL = `${import.meta.env.BASE_URL}sample/fora_sample_CULS_plot2.laz`;
 export const SAMPLE_META_URL = `${import.meta.env.BASE_URL}sample/hero.json`;
 const SCENE_BIN_URL = `${import.meta.env.BASE_URL}sample/hero.pts`;
 export const SAMPLE_DOI = "10.5281/zenodo.8287792";
 
-const C = { ink: "#0c1513", panel: "#12201c", line: "#254139", text: "#e2eadf", muted: "#93a89e", amber: "#f2b84b", canopy: "#62d2a2" };
+// the palette is shared with the program (App.jsx): see theme.js
+const C = THEME.dark;
 
 export function Logo({ size = 34, ring = C.canopy, dot = C.amber }) {
   return (
@@ -29,13 +31,13 @@ export function Logo({ size = 34, ring = C.canopy, dot = C.amber }) {
 }
 
 const CSS = `
-.lp{height:100vh;overflow-y:auto;background:${C.ink};color:${C.text};font:400 16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.lp{height:100vh;overflow-y:auto;background:${C.ink};color:${C.text};font:400 16px/1.6 ${FONT};-webkit-font-smoothing:antialiased}
 .lp *{box-sizing:border-box}
 .lp h1,.lp h2,.lp h3{margin:0;line-height:1.1;letter-spacing:-.01em;text-wrap:balance}
 .lp a{color:inherit}
 .lp :focus-visible{outline:2px solid ${C.amber};outline-offset:3px;border-radius:4px}
 .lp-wrap{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
-.lp-mono{font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;font-variant-numeric:tabular-nums}
+.lp-mono{font-family:${MONO};font-variant-numeric:tabular-nums}
 .lp-nav{display:flex;align-items:center;gap:20px;padding:18px 0;flex-wrap:wrap}
 .lp-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:.06em}
 .lp-links{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap;font-size:14px}
@@ -47,7 +49,7 @@ const CSS = `
 .lp-btn{display:inline-flex;align-items:center;gap:8px;font:600 15px inherit;font-family:inherit;padding:11px 18px;border-radius:8px;border:1px solid ${C.line};color:${C.text};background:transparent;cursor:pointer}
 .lp-btn:hover{border-color:${C.muted}}
 .lp-btn:disabled{opacity:.55;cursor:default}
-.lp-btn.primary{background:${C.amber};border-color:${C.amber};color:#1b1404}
+.lp-btn.primary{background:${C.amber};border-color:${C.amber};color:${C.amberInk}}
 .lp-hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px);align-items:center;padding:20px 0 56px}
 .lp-hero h1{font-size:clamp(34px,4.6vw,58px);font-weight:800}
 .lp-hero h1 em{font-style:normal;color:${C.amber}}
@@ -62,6 +64,12 @@ const CSS = `
 .lp-msg{margin-top:12px;font-size:14px}
 .lp-small{font-size:13px;color:${C.muted};margin:14px 0 0;max-width:36em}
 .lp-small b{color:${C.canopy};font-weight:500}
+.lp-manual{display:flex;align-items:center;gap:14px;max-width:34em;margin-top:14px;padding:14px 16px;border:1px solid ${C.line};border-radius:12px;text-decoration:none;transition:border-color .15s}
+.lp-manual:hover{border-color:${C.canopy}}
+.lp-manual svg{flex:none}
+.lp-manual b{display:block;font-size:16px;font-weight:600;color:${C.text}}
+.lp-manual span{color:${C.muted};font-size:14px;line-height:1.45}
+.lp-manual .go{margin-left:auto;padding-left:8px;color:${C.canopy};font-weight:600;white-space:nowrap}
 .lp-stage{position:relative;border:1px solid ${C.line};border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 100%,#16302a 0%,${C.ink} 70%)}
 .lp-canvas{display:block;width:100%;height:540px;cursor:grab;touch-action:pan-y}
 .lp-top{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:8px;justify-content:space-between;align-items:flex-start;pointer-events:none;flex-wrap:wrap}
@@ -94,7 +102,7 @@ const CSS = `
 .lp-band h2{font-size:clamp(26px,3vw,38px);font-weight:800;max-width:20em}
 .lp-steps{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));counter-reset:s}
 .lp-steps li{counter-increment:s;padding:0 18px 0 0;border-top:2px solid ${C.line}}
-.lp-steps li::before{content:counter(s);font-size:12px;font-weight:600;color:#1b1404;background:${C.amber};width:22px;height:22px;border-radius:50%;display:grid;place-items:center;position:relative;top:-12px}
+.lp-steps li::before{content:counter(s);font-size:12px;font-weight:600;color:${C.amberInk};background:${C.amber};width:22px;height:22px;border-radius:50%;display:grid;place-items:center;position:relative;top:-12px}
 .lp-steps h3{font-size:16px;font-weight:600;margin:2px 0 6px}
 .lp-steps p{margin:0;color:${C.muted};font-size:14px}
 .lp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:${C.line};border:1px solid ${C.line};border-radius:12px;overflow:hidden;margin-top:36px}
@@ -110,9 +118,19 @@ const CSS = `
 .lp-facts{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .lp-facts li{border-left:2px solid ${C.line};padding-left:14px;color:${C.muted};font-size:15px}
 .lp-facts b{color:${C.text};font-weight:600;display:block}
+.lp-docs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:${C.line};border:1px solid ${C.line};border-radius:12px;overflow:hidden;margin-top:36px}
+.lp-docs a{display:block;background:${C.ink};padding:22px;text-decoration:none;transition:background .15s}
+.lp-docs a:hover{background:${C.panel}}
+.lp-docs h3{font-size:16px;font-weight:600;margin-bottom:6px}
+.lp-docs p{margin:0;color:${C.muted};font-size:14px}
+.lp-docs .k{font-size:12px;color:${C.canopy};display:block;margin-bottom:10px}
+.lp-docs-other{margin:16px 0 0;color:${C.muted};font-size:14px}
+.lp-docs-other a{color:${C.canopy}}
 .lp-foot{border-top:1px solid ${C.line};padding:26px 0 40px;color:${C.muted};font-size:13px}
-@media (max-width:900px){.lp-hero{grid-template-columns:1fr}.lp-canvas{height:420px}.lp-legend{display:none}.lp-steps{grid-template-columns:1fr 1fr;gap:26px 0}.lp-grid{grid-template-columns:1fr 1fr}.lp-sci{grid-template-columns:1fr}}
-@media (max-width:560px){.lp-stats{grid-template-columns:repeat(2,1fr)}.lp-stats div:nth-child(3){border-left:0}.lp-stats div:nth-child(n+3){border-top:1px solid ${C.line}}.lp-card{bottom:100px}.lp-hint{display:none}.lp-steps,.lp-grid{grid-template-columns:1fr}}
+.lp-foot .lp-wrap{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline}
+.lp-foot nav{display:flex;gap:18px;margin-left:auto}
+@media (max-width:900px){.lp-hero{grid-template-columns:1fr}.lp-canvas{height:420px}.lp-legend{display:none}.lp-steps{grid-template-columns:1fr 1fr;gap:26px 0}.lp-grid,.lp-docs{grid-template-columns:1fr 1fr}.lp-sci{grid-template-columns:1fr}}
+@media (max-width:560px){.lp-stats{grid-template-columns:repeat(2,1fr)}.lp-stats div:nth-child(3){border-left:0}.lp-stats div:nth-child(n+3){border-top:1px solid ${C.line}}.lp-card{bottom:100px}.lp-hint{display:none}.lp-steps,.lp-grid,.lp-docs{grid-template-columns:1fr}.lp-manual{flex-wrap:wrap}.lp-manual .go{margin-left:0;padding-left:0}}
 @media (prefers-reduced-motion:reduce){.lp *{transition:none!important}}
 `;
 
@@ -296,7 +314,9 @@ export default function Landing({ L, setLang, onFile, onSample, busy, message, g
   const fileRef = useRef(null), [over, setOver] = useState(false), [copied, setCopied] = useState(false);
   const pick = () => fileRef.current?.click();
   const drop = (e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer?.files?.[0]; if (f) onFile(f); };
-  const manual = `${repo}/blob/main/docs/${L ? "KILAVUZ" : "MANUAL"}.md`;
+  const doc = (f) => `${repo}/blob/main/${f}`;
+  const manual = doc(`docs/${L ? "KILAVUZ" : "MANUAL"}.md`), manualOther = doc(`docs/${L ? "MANUAL" : "KILAVUZ"}.md`);
+  const ext = { target: "_blank", rel: "noopener noreferrer" };
   return (
     <div className="lp" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.relatedTarget) setOver(false); }} onDrop={drop}>
       <style>{CSS}</style>
@@ -306,6 +326,7 @@ export default function Landing({ L, setLang, onFile, onSample, busy, message, g
           <a href="#how">{L ? "Nasıl çalışır" : "How it works"}</a>
           <a href="#features">{L ? "Özellikler" : "Features"}</a>
           <a href="#science">{L ? "Bilimsel dayanak" : "Science"}</a>
+          <a href={manual} {...ext}>{L ? "Kılavuz" : "Manual"}</a>
           <a href={repo} target="_blank" rel="noopener noreferrer">GitHub</a>
         </nav>
         <div className="lp-lang" role="group" aria-label={L ? "Dil" : "Language"}>
@@ -335,7 +356,14 @@ export default function Landing({ L, setLang, onFile, onSample, busy, message, g
                 <div className="lp-adv-body">{groundPanel}</div>
               </details>
             </div>
-            <p className="lp-small"><b>{L ? "Verin sende kalır." : "Your data stays with you."}</b> {L ? "Nokta bulutu cihazından hiç çıkmaz; bütün hesap tarayıcında yapılır." : "The point cloud never leaves your device; every calculation runs in your browser."} <a href={manual} target="_blank" rel="noopener noreferrer">{L ? "Kullanım kılavuzu" : "User manual"}</a></p>
+            <a className="lp-manual" href={manual} {...ext}>
+              <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke={C.canopy} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 7.5c-2.4-1.7-5.7-2.3-9.5-2v17c3.8-.3 7.1.3 9.5 2 2.4-1.7 5.7-2.3 9.5-2v-17c-3.8-.3-7.1.3-9.5 2Z" /><path d="M15 7.5v17" />
+              </svg>
+              <span><b>{L ? "Kullanım kılavuzu" : "User manual"}</b>{L ? "5 dakikada ilk sonuç, sonra dosyadan rapora 12 adım." : "A first result in 5 minutes, then 12 steps from file to report."}</span>
+              <span className="go">{L ? "Kılavuzu aç" : "Open the manual"}</span>
+            </a>
+            <p className="lp-small"><b>{L ? "Verin sende kalır." : "Your data stays with you."}</b> {L ? "Nokta bulutu cihazından hiç çıkmaz; bütün hesap tarayıcında yapılır." : "The point cloud never leaves your device; every calculation runs in your browser."}</p>
           </div>
           <Scene L={L} />
         </section>
@@ -360,6 +388,17 @@ export default function Landing({ L, setLang, onFile, onSample, busy, message, g
           </div>
         </div></section>
 
+        <section className="lp-band" id="docs"><div className="lp-wrap">
+          <div className="lp-eyebrow">{L ? "Belgeler" : "Documentation"}</div>
+          <h2>{L ? "Kılavuz, model kaynakları ve sürüm notları" : "The manual, the model sources and the release notes"}</h2>
+          <div className="lp-docs">
+            {(L ? [[manual, "docs/KILAVUZ.md", "Kullanım kılavuzu", "5 dakikada ilk sonuç, ardından yüklemeden dışa aktarmaya 12 adım ve sık sorulanlar."], [doc("ALLOMETRIC_MODELS.md"), "ALLOMETRIC_MODELS.md", "Modeller ve kaynakları", "Her çap ve biyokütle modelinin yayını, katsayıları ve geçerli olduğu veri aralığı (İngilizce)."], [doc("CHANGELOG.md"), "CHANGELOG.md", "Sürüm notları", "Her sürümde ne eklendi, ne düzeltildi (İngilizce)."], [doc("ROADMAP.md"), "ROADMAP.md", "Yol haritası", "Sırada ne var, hangi fikirler bekliyor (İngilizce)."]]
+              : [[manual, "docs/MANUAL.md", "User manual", "A first result in 5 minutes, then 12 steps from loading to export, and the frequent questions."], [doc("ALLOMETRIC_MODELS.md"), "ALLOMETRIC_MODELS.md", "Models and their sources", "The paper, the coefficients and the valid data range of each diameter and biomass model."], [doc("CHANGELOG.md"), "CHANGELOG.md", "Release notes", "What each version added and fixed."], [doc("ROADMAP.md"), "ROADMAP.md", "Roadmap", "What comes next and which ideas are waiting."]]
+            ).map(([href, k, h, p]) => <a key={k} href={href} {...ext}><span className="k lp-mono">{k}</span><h3>{h}</h3><p>{p}</p></a>)}
+          </div>
+          <p className="lp-docs-other">{L ? "Kılavuzun İngilizcesi: " : "The manual in Turkish: "}<a href={manualOther} {...ext}>{L ? "User manual (MANUAL.md)" : "Kullanım kılavuzu (KILAVUZ.md)"}</a></p>
+        </div></section>
+
         <section className="lp-band" id="science"><div className="lp-wrap">
           <div className="lp-eyebrow">{L ? "Bilimsel dayanak" : "Science"}</div>
           <h2>{L ? "Hakemli, açık kaynak, her katsayının kaynağı yazılı" : "Peer-reviewed, open source, every coefficient cited"}</h2>
@@ -381,7 +420,10 @@ export default function Landing({ L, setLang, onFile, onSample, busy, message, g
         </div></section>
       </main>
 
-      <footer className="lp-foot"><div className="lp-wrap">FORA v{version} · MIT · Burhan Gencal, {L ? "Bursa Teknik Üniversitesi Orman Fakültesi" : "Faculty of Forestry, Bursa Technical University"} · <a href={repo} target="_blank" rel="noopener noreferrer">GitHub</a></div></footer>
+      <footer className="lp-foot"><div className="lp-wrap">
+        <span>FORA v{version} · MIT · Burhan Gencal, {L ? "Bursa Teknik Üniversitesi Orman Fakültesi" : "Faculty of Forestry, Bursa Technical University"}</span>
+        <nav aria-label={L ? "Bağlantılar" : "Links"}><a href={manual} {...ext}>{L ? "Kılavuz" : "Manual"}</a><a href={doc("CHANGELOG.md")} {...ext}>{L ? "Sürüm notları" : "Release notes"}</a><a href={repo} {...ext}>GitHub</a></nav>
+      </div></footer>
     </div>
   );
 }

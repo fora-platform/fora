@@ -25,6 +25,35 @@ const INK = [31, 42, 36];
 const GREY = [120, 130, 128];
 const MOSS = [151, 188, 98];
 const LIGHT = [238, 242, 235];
+const AMBER = [242, 184, 75];
+
+// FORA's mark, the same drawing as the logo of the site (Logo in Landing.jsx):
+// three contour rings of a crown seen from above and the tree-top point. Each
+// ring is a start point and four curve segments, every segment relative to the
+// point before it, in the 40-unit box of the logo.
+export const REPORT_MARK = {
+  box: 40,
+  rings: [
+    { start: [20, 3.5], segs: [[8.6, 0, 16.5, 6.2, 16.5, 16.2], [0, 10, -6.9, 16.8, -16.1, 16.8], [-9.2, 0, -16.9, -5.9, -16.9, -15.9], [0, -10, 7.9, -17.1, 16.5, -17.1]] },
+    { start: [19.6, 9.5], segs: [[5.6, 0, 10.9, 3.9, 10.9, 10.3], [0, 6.4, -4.6, 10.7, -10.4, 10.7], [-5.8, 0, -10.6, -4.1, -10.6, -10.3], [0, -6.2, 4.5, -10.7, 10.1, -10.7]] },
+    { start: [19.8, 15], segs: [[3, 0, 5.4, 2, 5.4, 5.2], [0, 3.2, -2.3, 5.3, -5.3, 5.3], [-3, 0, -5.2, -2.2, -5.2, -5.3], [0, -3.1, 2.1, -5.2, 5.1, -5.2]] },
+  ],
+  dot: { c: [19.2, 19.6], r: 2.3 },
+  stroke: 1.6,
+};
+
+// Draw the mark with its top-left corner at (x, y), `size` mm wide. ringColours:
+// outer to inner (the logo fades the inner rings; on paper that is a lighter tint).
+function drawMark(doc, x, y, size, ringColours, dotColour) {
+  const k = size / REPORT_MARK.box;
+  doc.setLineWidth(REPORT_MARK.stroke * k);
+  REPORT_MARK.rings.forEach((ring, i) => {
+    doc.setDrawColor(...ringColours[i]);
+    doc.lines(ring.segs, x + ring.start[0] * k, y + ring.start[1] * k, [k, k], "S", true);
+  });
+  doc.setFillColor(...dotColour);
+  doc.circle(x + REPORT_MARK.dot.c[0] * k, y + REPORT_MARK.dot.c[1] * k, REPORT_MARK.dot.r * k, "F");
+}
 
 // jsPDF's built-in Helvetica only covers WinAnsi (Latin-1 + a few symbols), so
 // Turkish ı ş ğ İ Ş Ğ printed as garbage ("Kızılçam" -> "K1z1lçam"). Fold any
@@ -82,6 +111,9 @@ export function buildInventoryPDF(trees, meta = {}, jsPDFCtor) {
   doc.text("Digital Forest Inventory", M, 15);
   doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(...MOSS);
   doc.text("Generated with FORA — fora-platform.github.io/fora", M, 22);
+  // the mark at the right end of the band: white rings, the inner ones tinted towards the band, amber tree top
+  drawMark(doc, W - M - 18, 6, 18, [[255, 255, 255], [202, 215, 203], [150, 175, 150]], AMBER);
+  doc.setLineWidth(0.2); doc.setDrawColor(0, 0, 0);
   y = 40;
 
   // ---------- project meta ----------
