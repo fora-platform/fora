@@ -3,7 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)](https://reactjs.org/)
 [![Three.js](https://img.shields.io/badge/Three.js-r128-000000?logo=three.js)](https://threejs.org/)
-[![Version](https://img.shields.io/badge/version-1.11.0-brightgreen.svg)](https://github.com/fora-platform/fora/releases)
+[![Version](https://img.shields.io/badge/version-1.12.0-brightgreen.svg)](https://github.com/fora-platform/fora/releases)
 
 **FORA** is an open-source, browser-based platform for processing forest LiDAR point clouds at the individual-tree and stand levels. All computation runs entirely on the client side — no installation, no server, no programming knowledge required, and point cloud data never leaves the user's device.
 
@@ -14,7 +14,7 @@
 ## Features
 
 - **LAS and LAZ file reading** — versions 1.2–1.4, point data record formats 0–10, with correct classification handling for the LAS 1.4 formats 6–10 (see *Notes on LAS parsing* below); LAZ is decompressed in the browser with laz-perf (WebAssembly)
-- **LAS file panel** — point count, density, extent, elevation range, class distribution and coordinate system (EPSG from the GeoKey or WKT record; chosen by the user if the file has none) of the loaded file, with warnings for coordinates in degrees or feet
+- **LAS file panel** — point count, density, extent, elevation range, height above ground, class distribution and coordinate system (EPSG from the GeoKey or WKT record; chosen by the user if the file has none) of the loaded file, with warnings for coordinates in degrees or feet
 - **Interactive 3D/2D visualization** with WebGL (Three.js), with point colouring by height, normalized height, RGB, intensity, classification, vegetation layer (ground / low / medium / high, adjustable thresholds), or tree segment
 - **Height normalization** — grid-based minimum-Z with gap filling, or an external DTM (GeoTIFF, ESRI ASCII grid, or XYZ ground points), applied to the loaded file at once
 - **Spatial clipping** — circular or rectangular regions of interest
@@ -28,7 +28,8 @@
 - **Vertical transect profile** analysis
 - **Multi-format export** (CSV, optionally with `;` and a decimal comma for spreadsheets with European regional settings; PNG) and a **PDF inventory report**
 - **Start page with sample data** — an interactive 3D view of a real UAV-LiDAR plot, a drop zone for LAS/LAZ, and a "Try with sample data" button that opens the plot in the program with the field-measured DBH of its labelled trees
-- **Bilingual UI** (English/Turkish), fully offline after first load (the LAZ and PDF components load the first time they are used)
+- **Tree selection** — click a row of the tree table, or a crown on the 2D map, to highlight one tree in 2D and 3D and read the coordinates of its crown centre
+- **Bilingual UI** (English/Turkish) with a dark and a light theme; both choices are remembered. Fully offline after first load (the LAZ and PDF components load the first time they are used)
 
 ## Sample data
 

@@ -36,13 +36,19 @@ export function buildColours(n, colourOf, dimmed = null) {
 
 // Write points into an ImageData buffer. px, py: functions from point index to
 // canvas pixel; size: square side in pixels; dimRGB / dimSize for dimmed points.
-export function paintPoints(img, W, H, n, step, px, py, colours, size, dimRGB, dimSize) {
+// dimKeep: the share of its own colour a dimmed point keeps over dimRGB, 0–1
+// (0 paints it in dimRGB alone). With a share above 0 the other trees stay
+// recognisable next to the selected one.
+export function paintPoints(img, W, H, n, step, px, py, colours, size, dimRGB, dimSize, dimKeep = 0) {
   const d = img.data;
+  const kq = Math.round(Math.min(1, Math.max(0, dimKeep)) * 256), iq = 256 - kq;
   for (let i = 0; i < n; i += step) {
     const x0 = Math.round(px(i)), y0 = Math.round(py(i));
     if (x0 < -5 || x0 > W + 5 || y0 < -5 || y0 > H + 5) continue;
     const k = i * 4, dim = colours[k + 3] === 1, s = dim ? dimSize : size;
-    const r = dim ? dimRGB[0] : colours[k], g = dim ? dimRGB[1] : colours[k + 1], b = dim ? dimRGB[2] : colours[k + 2];
+    const r = dim ? (colours[k] * kq + dimRGB[0] * iq) >> 8 : colours[k];
+    const g = dim ? (colours[k + 1] * kq + dimRGB[1] * iq) >> 8 : colours[k + 1];
+    const b = dim ? (colours[k + 2] * kq + dimRGB[2] * iq) >> 8 : colours[k + 2];
     for (let dy = 0; dy < s; dy++) {
       const y = y0 + dy;
       if (y < 0 || y >= H) continue;

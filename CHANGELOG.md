@@ -5,12 +5,126 @@ All notable changes to FORA will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.12.0] - 2026-12-13
+
+One look for the start page and the program, the logo on the PDF report, and
+a simpler side panel. No calculation changed: for the sample data the tree
+CSV and the area CSV are identical, byte for byte, to those of 1.11.0 (Scots
+pine applied, and Calabrian pine with biomass and carbon).
+
+### Added
+
+- Start page: the user manual can be reached from four places instead of one
+  small link: "Manual" in the menu, a card under the drop zone, a new
+  "Documentation" section (manual, model sources, release notes, roadmap) and
+  the footer.
+- Program: a status line under the top bar shows the file name, the number of
+  points, the number of trees and the latest message, so the top bar no longer
+  grows when a message appears.
+- Selecting a tree on the map: while the Metrics tab is open, a click on a
+  crown in the 2D map selects that tree (the nearest crown centre within the
+  crown radius). Its row in the tree table is marked and brought into view, on
+  whichever page it is, and the coordinates of its crown centre are shown
+  above the table. A second click, or a click where there is no crown, clears
+  the selection.
+- Tools → LAS file: the range of height above ground (0 to the highest point).
+- Clip tab, after clipping: shape, true area, number of points, elevation
+  range and height above ground of the clipped area.
+- The language and the theme (dark or light) are remembered in the browser.
+  On a first visit the interface is Turkish in a Turkish browser and English
+  otherwise; the language attribute of the page follows the interface.
+- PDF report: the logo of the site in the header band.
+- `src/theme.js`: the colours and type sizes shared by the start page and the
+  program. `test/theme.test.mjs` checks that the dark and the light palette
+  define the same roles and that text reaches a contrast of 4.5:1 (WCAG AA) on
+  its backgrounds.
+
+### Changed
+
+- The program has the look of the start page: forest ink as background, amber
+  for the action to take, canopy green for results and links, the system
+  sans-serif face (a monospace face only in tables, coordinates and on the
+  canvases). Text is 10–14 px (it was 7–11 px). Dark and light theme; the
+  light theme is warm paper instead of white. The 2D views and the 3D scene
+  take their background, grid, label and selection colours from the same
+  palette. The colours of the point cloud itself (height ramp, classes,
+  vegetation layers, the 16 tree colours, the transect line) are unchanged.
+- Side panel: 30 % of the window wide, between 300 and 440 px (it was 300 px),
+  and the tabs carry full names in the order of the work, in two rows:
+  Tools · Clip · Segment · Metrics · Species · Area · Stats · Transect
+  (they were Tools · Clip · Seg · Metrics · Area · Stats · Sp · T).
+- Buttons say what they do, without symbols: "Detect trees" (was "▶ Run"),
+  "Clip to this area" (was "✂ Cut"), "Draw transect" and "Clear transect"
+  (were "✏ Draw" and "🗑 Clear"), "Download CSV", "Download area CSV", "PDF
+  report", "Save image", "Circle" and "Square" (were ⊚ and ◻), "Undo clip"
+  (was ↩), "New file" (was "New"), "Light theme / Dark theme" (was ☀ / 🌙),
+  "Manual" (was "?"). The main button of each step is amber, export buttons
+  are outlined, and a button that cannot be used yet is greyed.
+- Settings are named in full, with their unit: "Cell size (m)", "Minimum
+  height (m)", "Search radius (m)", "Radius R (m)", "Point size", "Points
+  shown". Section titles are in sentence case.
+- Clip tab: says how to place the centre and shows the centre as easting and
+  northing of the file; after clipping it sums up the clipped area and has a
+  second "Undo clip" button.
+- A click on the 2D map sets the clip centre only while the Clip tab is open,
+  and the clip outline is drawn only there. Before, a click in any tab set the
+  centre, and the outline stayed on the map, and in saved images, in every tab.
+- Tree table: a header row groups the columns into "FORA's estimates" and
+  "Field measurements (optional)", with the units in the header; it replaces
+  the note above the table. The note on the sample data is shorter. The
+  selected row is marked in amber.
+- When a tree is selected, the other trees keep 30 % of their own colour, in
+  2D and in 3D, instead of turning one dark colour; their crowns stay
+  recognisable and can be clicked.
+- Stats tab: says what is missing for each comparison (how many field
+  measurements there are; for DBH, whether no species was applied or the
+  measured trees have no DBH₁) instead of "min 3".
+- Transect tab: one instruction instead of two; the state is written out
+  ("First point set; click the second.", the number of points in the
+  transect).
+- Hints over the 2D and 3D views are written as sentences. In 2D the cursor
+  coordinates moved from the bottom centre to the top right of the map.
+- 3D: the title of the Z axis is anchored at its right end, so that it stays
+  inside the view next to the wider side panel.
+- Messages name tabs and buttons by their new names. The message after a clip
+  that contains no points ("No points!") is now given in both languages.
+- After a clip and after its undo the status line says what happened: the
+  number of points in the clip, that the trees were cleared, and what happens
+  to the field values. Before, the previous message stayed on screen.
+- The page background before the program loads, and the browser's theme
+  colour, are the ink of the palette (they were the old near-black).
+- Version reported in the interface, package.json, CITATION.cff and README
+  aligned at 1.12.0.
+
+### Removed
+
+- Tools: the "Info" block. What it showed is in "LAS file" (points, extent,
+  elevation, and now the height above ground) and, for a clip, in the Clip
+  tab. Its X and Y rows gave ranges in the program's internal coordinates.
+- Tree table on screen: the X and Y columns. The crown centre coordinates of
+  all trees stay in the CSV; those of the selected tree are shown above the
+  table.
+
+### Fixed
+
+- Field measurements (H₂, CD₂, DBH₂) typed into the tree table were erased by
+  a clip and by its undo. They are now kept and carried over to the new trees
+  at the next segmentation, as after a ground change or a new segmentation
+  (1.10.0). Measurements of trees outside the clipped area cannot be placed
+  and are reported as not matched.
+- Light theme, 3D view: with a tree selected, the other trees were drawn
+  almost black on the light background. They now fade towards the background,
+  as in the dark theme.
+- The manual, the 1.10.0 entry below and the roadmap said that selecting a
+  tree on the map opens its page in the tree table. No earlier version could
+  select a tree on the map: the table followed a selection that could only be
+  made in the table itself. The feature exists from this version on (see
+  Added); the manual, the 1.10.0 entry and the roadmap were corrected.
 
 ### Documentation
 
-No change to the program; the documents were corrected after the papers behind
-two DBH models were checked in full on 2026-12-08.
+The documents were corrected after the papers behind two DBH models were
+checked in full on 2026-12-08; these corrections did not change the program.
 
 - ALLOMETRIC_MODELS.md, stone pine: Carus & Akguş (2018) is Turkish Journal of
   Forestry 19(1):1–8, not 19(3):293–299 (the DOI was correct). The three
@@ -41,6 +155,15 @@ two DBH models were checked in full on 2026-12-08.
   entered under v2.0, including the corrections it found for the model library
   of v2.0 (ten Turkish biomass models confirmed against their papers; one
   correction factor and one missing model to fix).
+- Manual (Turkish and English): tab, button and setting names follow the new
+  interface; the description of the screen covers the status line and the tab
+  order; the "first result in 5 minutes" steps start from the start page; the
+  sections on the file block, clipping, the tree table and validation follow
+  the changes listed above; Rule 2 says what happens to field values at a
+  clip.
+- README: the feature list names tree selection, the remembered language and
+  theme, and the height above ground in the LAS file panel.
+- ROADMAP: v1.12 listed as released; v2.0 is next.
 
 ## [1.11.0] - 2026-12-08
 
@@ -93,8 +216,9 @@ two DBH models were checked in full on 2026-12-08.
   degrees (common in photogrammetry exports) or when the horizontal units are
   feet.
 - Metrics table pagination: 200 trees per page with first / previous / next /
-  last buttons; selecting a tree on the map opens its page. Previously only the
-  first 200 trees were listed.
+  last buttons. Previously only the first 200 trees were listed. (This entry
+  also said that selecting a tree on the map opens its page; trees could not
+  be selected on the map before v1.12.)
 - CSV option "Decimal comma" (Turkish interface: "Türkçe Excel") for the tree
   and area CSV files: fields separated by `;` and numbers with a decimal comma,
   so they open in columns in Excel with Turkish or most European regional
