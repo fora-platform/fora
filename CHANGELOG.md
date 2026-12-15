@@ -5,6 +5,25 @@ All notable changes to FORA will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1] - 2026-12-16
+
+### Fixed
+
+- Clip and Transect: opening either tab from the 3D view switches to 2D,
+  because both are drawn on the map, and in 2.0.0 the view then stayed in 2D
+  after leaving the tab. Clipping, or leaving the tab, now returns to 3D, where
+  the clipped plot is seen at once, unless the view was changed by hand in the
+  meantime; the tab says why the view changed. Undoing the clip in the Clip tab
+  goes back to 2D for a new clip.
+
+### Changed
+
+- Roadmap: inverted height–diameter models, the model workbook in the
+  repository and a short tour on first opening added to v2.1; model choice
+  and local calibration with field trees, propagation of model error, a data
+  quality panel, GEDI footprints, site index and more species added to the
+  ideas.
+
 ## [2.0.0] - 2026-12-15
 
 The model library: DBH and biomass models for every species, chosen by region

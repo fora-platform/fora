@@ -112,7 +112,7 @@ If the DTM's elevation differs from the LAS by more than 50 m, FORA does not use
 ## 3. Look: 2D, 3D and colours
 
 - **3D** is shown first when a file is loaded; the graphics card draws it, so it stays light on large files.
-- **2D** is the top-down map with a side view. Grid labels are the file's real easting/northing; moving the mouse shows the cursor coordinates at the top right of the map. Opening the **Clip** or **Transect** tab switches to 2D by itself, because clipping and transects are drawn on the map.
+- **2D** is the top-down map with a side view. Grid labels are the file's real easting/northing; moving the mouse shows the cursor coordinates at the top right of the map. Opening the **Clip** or **Transect** tab switches to 2D by itself, because clipping and transects are drawn on the map. Clipping, or leaving the tab, returns to 3D, where the clipped plot is seen at once. If you change the view yourself while the tab is open, your choice stays.
 - **3D** controls:
   - **Left drag:** rotates.
   - **Right or middle button drag, or Shift + drag:** pans.
@@ -150,7 +150,7 @@ When you choose this mode, the Tools tab shows the threshold boxes and each laye
 
 Clipping speeds things up and lets you focus on the stand you care about. After clipping, every calculation uses only the clipped area.
 
-1. Open the **Clip** tab (the view switches to 2D; clipping does not work in 3D).
+1. Open the **Clip** tab (the view switches to 2D and returns to 3D when you clip or leave the tab; clipping does not work in 3D).
 2. Choose **Circle** or **Square**.
 3. Enter **Radius R (m)**. For a circle it is the radius; for a square it is half the side length (R = 15 → a 30 × 30 m square).
 4. Click the centre point on the map. The panel shows the easting/northing of the centre; click again to move it. The centre is set only while the Clip tab is open, and the clip outline is shown only in this tab.
@@ -310,7 +310,7 @@ This compares FORA's estimates with your own field measurements.
 
 ## 11. Transect
 
-1. Open the **Transect** tab (the view switches to 2D).
+1. Open the **Transect** tab (the view switches to 2D and returns to 3D when you leave the tab).
 2. Press **Draw transect**.
 3. Click the two ends of the line on the map.
 
