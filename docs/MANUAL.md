@@ -1,4 +1,4 @@
-# FORA User Manual (v1.12)
+# FORA User Manual (v2.0)
 
 FORA is a free, browser-based tool that turns UAV (drone) LiDAR point clouds into a forest inventory.
 
@@ -70,7 +70,7 @@ The tabs are in the order of the work: the top row from left to right, then the 
 ## 1. Load the file
 
 - FORA opens on its **start page**. Drop your file anywhere on the page, or press **Choose a file**. The 3D scene on the page is a real UAV-LiDAR plot you can rotate, zoom and click; it is only an illustration and has no effect on your own file.
-- **No file of your own?** Press **Try with sample data**. FORA downloads a Scots pine plot from the Czech Republic (FOR-instance, Puliti et al. 2023, CC BY 4.0; 1 million points, 7 MB) and opens it. For this dense stand the search radius in the Segment tab is set to 1.5 m. After you detect the trees, the DBH measured in the field for the labelled trees appears in the DBH₂ column of the trees FORA matched to them. FORA's DBH models were fitted in Türkiye and give clearly higher values (DBH₁) than the field measurements in this stand; the Stats tab shows the difference.
+- **No file of your own?** Press **Try with sample data**. FORA downloads a Scots pine plot from the Czech Republic (FOR-instance, Puliti et al. 2023, CC BY 4.0; 1 million points, 7 MB) and opens it. For this dense stand the search radius in the Segment tab is set to 1.5 m. After you detect the trees, the DBH measured in the field for the labelled trees appears in the DBH₂ column of the trees FORA matched to them. In the Species tab the Finnish Scots pine model (Kalliovirta & Tokola 2005, KT-9.1.1, from height only) is preselected as the DBH model: in this stand it is the closest to the field diameters (mean difference about 2 cm over 14 trees). The recommended European model (VAL) and FORA's Turkish model give clearly higher values (DBH₁) than the field measurements here; the Stats tab shows the difference.
 - You can pick **LAS** or **LAZ**. LAZ is compressed LAS, and FORA opens it by itself. The screen shows "Decompressing LAZ…"; large files can take a few seconds.
 - On load, FORA finds the ground and computes each point's **height above ground**. This is called normalisation.
 - **If a file has more than 5 million points**, FORA thins it at regular intervals (every k-th point) and **runs every calculation on the thinned cloud**. Tools → LAS file shows this as "shown / total". To work at full density, split the file into smaller tiles beforehand (for example with LAStools or PDAL).
@@ -207,49 +207,71 @@ In short: **H, CD, DBH₁ = FORA's estimates. H₂, CD₂, DBH₂ = your measure
 
 ## 7. Species → diameter (DBH) and biomass
 
-You can pick the species in two places: at the top of the Metrics tab, or in the **Species** tab. Both are the same setting.
+Species and models are chosen in one place, the **Species** tab. The top of the Metrics tab only shows the species and models applied; **Change →** takes you to the Species tab.
 
-1. Pick the species.
-2. Press **Apply**.
+1. Pick the species (7 species).
+2. Check or change the **DBH model** and the **biomass model**.
+3. Press **Apply**. A green **✓ Applied** box tells you for how many trees DBH₁ and biomass were computed; **See the tree table →** opens the table in the Metrics tab. If you change the selection without pressing Apply, a "Selection changed" warning appears.
 
-| Species | DBH₁ is based on | Biomass |
+In both lists the models are grouped by where their data come from: **Europe–Mediterranean**, **Türkiye**, **World**. The model marked *(recommended)* is used unless you pick another.
+
+### DBH model
+
+FORA estimates DBH from LiDAR height and crown. The recommended model is the Europe–Mediterranean one where there is one, otherwise a world model (Jucker et al. 2017, Palearctic region, by the biome of the species' main range and by conifer/broadleaf). The Turkish models FORA has used since v1 are in the **Türkiye** group. For Turkey oak the recommended model comes from the Türkiye group.
+
+| Species | Recommended | In the Türkiye group (FORA's previous model) |
 |---|---|---|
-| Scots pine (P. sylvestris) | height + crown diameter | no |
-| Uludağ fir (A. bornmuelleriana) | height + crown diameter | no |
-| Calabrian pine — coastal / inland / lake district (P. brutia) | height | **yes** (Sönmez et al. 2016) |
-| Black pine (P. nigra) | height | no |
-| Oriental beech (F. orientalis) | height | no |
-| Stone pine (P. pinea) | height | no |
-| Turkey oak (Q. cerris) **[BETA]** | height | no |
+| Scots pine | VAL — Valbuena Rabadán et al. 2016 (Spain, LiDAR) | Gencal 2025 |
+| Uludağ fir | JUC-S4-21 — Jucker 2017 (temperate mixed, conifer) | Gencal 2025 |
+| Calabrian pine | JUC-S4-24 — Jucker 2017 (woodlands incl. Mediterranean, conifer) | Özçelik 2014 — coastal / inland / lake district |
+| Black pine | BAL-D3 — Balenović et al. 2015 (Croatia) | Özçelik 2014 |
+| Oriental beech | JUC-S4-20 — Jucker 2017 (temperate mixed, broadleaf) | Ercanlı 2015 (needs the stand's dominant diameter) |
+| Stone pine | JUC-S4-24 — Jucker 2017 | Carus & Akguş 2018, model m13 **[BETA]** |
+| Turkey oak | GEN19-QCE-DH — DBH from height, fitted for FORA on the MSc thesis data of Gencal 2019 (Bursa) | the published height and crown models of the thesis; Sönmez & Gencal 2023 |
 
-- The **Species** tab says what the chosen species gives (DBH₁ from height, or from height and crown diameter; whether biomass and carbon are available) and its source, and lists all species in a table; click a row to choose it. After **Apply** it says how many trees got a DBH₁.
-- **Oriental beech and stone pine:** an amber note counts the trees whose height lies outside the heights of the trees the model was fitted on (beech 2.5–30 m, stone pine 2.0–19.7 m). Their DBH₁ is still shown but is an extrapolation. Inside these ranges the estimate can still be weak: the stone pine curve covers the diameters of its data (6–60 cm) only between about 4.4 and 14.3 m of height, and beech DBH₁ changes little with height (24–30 cm for trees of 10–30 m). See [ALLOMETRIC_MODELS.md](../ALLOMETRIC_MODELS.md).
-- **BETA:** The Turkey oak model comes from Sicily and is applied with a fixed stand dominant height (25 m) and dominant diameter (40 cm); in stands that differ from these values its DBH₁ is not a usable estimate (see [ALLOMETRIC_MODELS.md](../ALLOMETRIC_MODELS.md)). Use the results with care.
-- The **"Applied species"** line above the table tells you which species the values come from. If you pick another species from the list but do not press Apply, a "selection changed" warning appears.
-- **If you detect the trees again, apply the species again.**
+- Each model gets the **crown measure** it was fitted with: Jucker and Balenović the mean crown diameter (bounding box), Kalliovirta & Tokola the maximum crown diameter, Valbuena the diameter of a circle with the crown's area. FORA's own models keep using the crown outline chosen in the Tools tab.
+- The box shows the inputs, data range and how the coefficients were checked. **Details** shows the formula FORA computes, with its coefficients (for every model; exactly what is calculated), then what each variable means, the source and the region. The same applies to biomass models. Calabrian pine's three regional models are no longer separate species but three DBH models in the Türkiye group.
+- Trees outside the model's data range get a DBH but are flagged; the line in the Metrics tab says how many. The **Across DBH models** line shows how much the mean DBH changes across every DBH model that fits the species.
+- **Data ranges:** the stone pine model (m13) was developed for trees of 4.3–14.5 m, the beech model for 2.5–30 m; trees outside are flagged. The stone pine model gives no DBH for trees shorter than 2.8 m.
+- **Beech, Ercanlı 2015:** this model needs the stand's dominant height and diameter (the mean height and diameter of the 100 tallest trees per ha). When you choose it, two boxes appear in the Species tab. You enter the **dominant diameter**: the field-measured mean DBH of the trees behind the dominant height, the 100 tallest per ha (not the 100 thickest); without it this model gives no DBH. If the **dominant height** is left empty, it is computed from the detected trees (the 100 tallest per ha; the area from the Area tab if calculated, otherwise from the bounding box of the points). The values used are written to the CSV.
+- **BETA:** the stone pine model has not been validated outside Tarsus; use it with care.
+- The former Turkey oak model from Italy (Cimini & Salvati 2011) is no longer offered in v2.0: with FORA's fixed stand values it gave no usable result (see [ALLOMETRIC_MODELS.md](../ALLOMETRIC_MODELS.md)).
+- **If you detect the trees again (Segment), press Apply again.**
+
+### Biomass model
+
+Every species now has biomass. FORA's model library holds 135 above-ground and 45 root models; [BIOMASS_MODELS.md](../BIOMASS_MODELS.md) lists them all.
+
+- The recommended model is the first of the Europe–Mediterranean group; Türkiye and World models are chosen from the same list.
+- The box shows the inputs (DBH, height or crown diameter), the data range of the model, how its coefficients were checked (*verified against the paper*, *read twice from the open-access paper*, *secondary source*, *database record*) and the root model. Orange means: read the note.
+- Trees outside the model's data range still get biomass (extrapolated); the line in the Metrics tab says how many.
+- For Calabrian pine with the Türkiye model (Sönmez et al. 2016) the CSV also has stem, branch, bark and needle biomass. Since v2.0 its total is multiplied by 1.068, the standard correction for a model fitted on the log scale (the paper gives none).
 
 ---
 
-## 8. Carbon (Calabrian pine only)
+## 8. Carbon
 
-After you apply one of the Calabrian pine species, the **"Carbon estimate (IPCC)"** panel appears in the **Species** tab. It shows:
+After you apply a species, the **"Carbon estimate (IPCC)"** panel appears in the **Species** tab. It shows:
 
 - the number of trees with biomass (X / Y)
 - above-ground biomass (AGB) and below-ground biomass (BGB)
 - carbon stock and CO₂ equivalent
 - per-hectare values, if Area has been calculated
+- the **model spread**: the stand's above-ground biomass and carbon stock from every model that fits the species (hold the mouse over it to see each model)
 
 **Method:**
 
 ```
-Below-ground (BGB) = Above-ground (AGB) × R
+Below-ground (BGB) = root model, or Above-ground (AGB) × R
 Carbon (C)         = (AGB + BGB) × CF
 CO₂e               = C × 44/12
 ```
 
-- The defaults are **R = 0.29** and **CF = 0.47** (IPCC 2006, Vol. 4). You can change both in the panel's boxes.
-- In IPCC, R depends on the stand's above-ground biomass per hectare. Look at the AGB/ha value in the panel and enter the R that fits your site.
-- Trees outside the model's height range have no biomass and are not included in the totals, so the true stock may be higher than shown. The panel says how many trees are left out.
+- **Leave both boxes empty** for the automatic values (IPCC 2006, Vol. 4, temperate forests):
+  - **Roots:** the species' root model where there is one (the panel names it); otherwise R from Table 4.4, which depends on the stand's above-ground biomass per hectare. Until Area is calculated FORA uses the middle class (conifers 0.29, broadleaves 0.23, oak 0.30).
+  - **CF:** 0.51 for conifers, 0.48 for broadleaves (Table 4.3).
+- **Type a value** to override. A typed R is applied to every tree, root models included. **Automatic** clears both boxes.
+- Trees outside the DBH model's height range have no biomass and are not included in the totals, so the true stock may be higher than shown. The panel says how many trees are left out.
 
 > **Important:** These values are **estimates (IPCC methodology) and have not been validated with field measurements.** Formal uses such as carbon credits require field sampling.
 
@@ -302,7 +324,7 @@ A vertical cross-section along that line is drawn below the map, including a 1.3
 |---|---|---|
 | **Tree CSV** | Metrics → Download CSV | Every tree: height, crown measures (3 methods), coordinates, DBH, your measurements, species, biomass. Carbon columns at the end. Below the table: area metrics (if calculated) and a carbon-method block. |
 | **Area CSV** | Area → Download area CSV | Area metrics |
-| **PDF report** | Metrics → PDF report | Summary, statistics, height histogram and the parameters used, including the coordinate system (from the file, chosen by you, or "not given in the file"). Area and stem density if Area was calculated; a carbon page if Calabrian pine was applied. |
+| **PDF report** | Metrics → PDF report | Summary, statistics, height histogram and the parameters used, including the coordinate system (from the file, chosen by you, or "not given in the file"). Area and stem density if Area was calculated; a carbon page if biomass was computed. The DBH and biomass models, their sources and the carbon method are written out. |
 | **Image** | Tools → Save image | The map (fora_map.png) in 2D view, or the 3D view (fora_3d.png) in 3D |
 
 **Decimal comma:** Excel with Turkish (and most European) regional settings expects `;` between fields and a comma as the decimal mark, so a standard CSV opens in one column. Tick **Decimal comma** next to the **Download CSV** button (or under **Download area CSV**) and both CSV files are written that way. The setting is remembered in your browser.
@@ -320,7 +342,7 @@ No species has been applied. Pick a species at the top of the Metrics tab and pr
 That tree's height is outside the valid range of the chosen species model. This is not an error; the model is simply not defined for that height.
 
 **The carbon panel does not appear.**
-Carbon is only computed for Calabrian pine. Apply one of the Calabrian pine species. If the panel still does not appear, all trees may be outside the model's range.
+Apply a species first. If the panel still does not appear, all trees may be outside the DBH model's height range.
 
 **The Stats tab is empty.**
 You need field measurements for at least 3 trees. DBH also needs a species to be applied. The tab says what is missing for each measure.
