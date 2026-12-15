@@ -5,6 +5,113 @@ All notable changes to FORA will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - 2.0.0
+
+The model library: DBH and biomass models for every species, chosen by region
+in the Species tab, each with its source, data range and how its coefficients
+were checked. The default DBH model changes for every species, so DBH₁ differs
+from 1.12.0; FORA's previous models stay available in the Türkiye group. The
+start page, the sample data and the other features of 1.10 to 1.12 are
+unchanged.
+
+### Added
+
+- Biomass model library: 135 above-ground and 45 root models
+  (`src/biomassLibrary.js`, listed in BIOMASS_MODELS.md), generated from the FORA
+  model-library workbook, in which every coefficient was checked against its
+  paper. Models are grouped as Türkiye, Europe–Mediterranean or world. Among
+  them are the Spanish national equations of Montero et al. (2005) for Scots,
+  black and stone pine, beech and two oaks, with root equations for all but beech.
+- Biomass and carbon for every species, not only Calabrian pine. In the Species
+  tab the biomass model is chosen from a list grouped by scope
+  (Europe–Mediterranean, Türkiye, world); the recommended model is the first
+  Europe–Mediterranean one. The source, inputs, data range and how the
+  coefficients were checked are shown.
+- Choice of DBH model: 31 library models (`src/dbhLibrary.js`, generated from
+  the workbook: Valbuena Rabadán et al. 2016, Kalliovirta & Tokola 2005,
+  Balenović et al. 2015, Jucker et al. 2017 global and Palearctic, and
+  Gonzalez-Benecke et al. 2014) and four Turkish Turkey oak models (Gencal 2019
+  MSc thesis and its raw data; Sönmez & Gencal 2023, Bursa) next to FORA's own
+  Turkish models, grouped by scope in the Species tab (`src/dbhChoice.js`).
+  Each model receives the crown measure it was fitted with (mean, maximum or
+  equal-area crown diameter, or crown area); the crown-based biomass models get
+  the mean crown diameter.
+- Every DBH and biomass model shows, under Details, the formula FORA computes
+  with its coefficients and what each variable means. The formulas are
+  generated from the same expressions the models run, and a test checks that
+  they agree.
+- Below-ground biomass from root models where the species has one (from the
+  same paper as the above-ground model where possible).
+- Model spread: mean tree DBH from every DBH model, and stand above-ground
+  biomass from every biomass model, that fits the species, in the Metrics tab,
+  the carbon panel, the CSV and the PDF.
+- Trees outside a DBH or biomass model's data range are counted and flagged
+  (CSV columns `DBH_out_of_range` and `Biomass_out_of_range`).
+- Durkaya et al. (2016): the diameter-only total model of the young Scots pine
+  plantation (y = 3.5398 + 0.2265·d², 20 trees, 5–26 cm; DUR16-PSY-A), which
+  reproduces the paper's Table 5.
+- Tests for every model against the workbook values and for eleven biomass
+  and five DBH models against coefficients typed from the papers
+  (`test/biomass.test.mjs`, `test/dbh.test.mjs`).
+
+### Changed
+
+- Default DBH model: the Europe–Mediterranean one, otherwise a Jucker et al.
+  (2017) Palearctic model for the biome of the species' main range in Türkiye.
+  FORA's previous models are in the Türkiye group of the DBH list.
+- Sample data: the Finnish Scots pine model of Kalliovirta & Tokola (2005,
+  height only) is preselected, because it is the closest of the seven Scots
+  pine models to the field diameters of the sample (mean difference about 2 cm
+  over 14 trees, against 17 cm for the recommended European model); the note
+  next to the tree table says so.
+- Turkey oak: the recommended DBH model is GEN19-QCE-DH, fitted for FORA on the
+  thesis data of Gencal (2019). The model of Cimini & Salvati (2011) is no
+  longer offered: FORA applied it with fixed stand values (dominant height
+  25 m, dominant diameter 40 cm) that are not from the paper, and with them a
+  tree of 12 m got 7 cm and every tree of 28 m or more 150 cm.
+- Stone pine: model m13 of Carus & Akguş (2018), which the paper ranks first,
+  replaces m8. It is inverted exactly and has no gap at the lower end (m8 gave
+  2.7 cm to every tree shorter than 4.41 m). The data range is now
+  4.3–14.5 m, the heights the curve covers over the diameters of the data,
+  instead of the observed heights (2.0–19.7 m). The paper's volume and pages
+  are corrected to 19(1):1–8.
+- Oriental beech (Ercanlı 2015): flagged BETA with the reason (the stand values
+  are FORA's assumptions, so DBH₁ hardly changes with height); trees outside
+  the data range (2.5–30 m) are flagged. The pages of the paper are corrected
+  to 21(2):185–202.
+- Crimean pine, Durkaya et al. (2015) model 54: the paper's correction factor
+  f = 1.02 is used instead of FORA's own exp(σ²/2) = 1.0113 (+0.9%).
+- Ten models from five papers of Durkaya and co-authors (2009, 2010, 2015, 2016,
+  2022) are marked as verified: their coefficients, sample sizes and data
+  ranges were checked against the papers' text and page images on 2026-12-08.
+- Carbon defaults follow the IPCC 2006 tables for temperate forests: carbon
+  fraction 0.51 for conifers and 0.48 for broadleaves (Table 4.3); root-to-shoot
+  ratio by species group and stand above-ground biomass per hectare (Table 4.4,
+  middle class until the area is calculated). Previously R 0.29 and CF 0.47 for
+  all. Leaving the boxes empty uses the automatic values; a typed value
+  overrides.
+- Calabrian pine with the Sönmez et al. (2016) model: the total above-ground
+  biomass is multiplied by exp(RSE²/2) = 1.068, the usual correction for a model
+  fitted on the log scale (the paper gives none). The same correction is
+  applied to the three other log-scale models without a published one.
+  Components are unchanged.
+- Default biomass scope is Europe–Mediterranean: for Calabrian pine this is
+  de-Miguel et al. (2014, Syria and Lebanon) instead of Sönmez et al. (2016);
+  choose it in the Türkiye group of the Species tab for the previous model.
+- Species list: seven species. Calabrian pine's three regional models are DBH
+  models of one species instead of three species. Some Turkish names are more
+  precise (Uludağ göknarı, Doğu kayını, Saçlı meşe).
+- Species and models are chosen only in the Species tab; the Metrics tab shows
+  the applied species and models with a link to the Species tab. After Apply,
+  the Species tab confirms how many trees got DBH₁ and biomass and links to the
+  tree table; it warns when the selection has changed but was not applied.
+- CSV: new columns `Biomass_model`, `Biomass_out_of_range`, `BGB_source`,
+  `DBH_source`, `DBH_out_of_range`; a DBH_MODEL block and the carbon block
+  record the models, coefficients and their sources.
+- PDF report: the DBH and biomass models, their sources and data ranges and the
+  carbon method with its sources are written out.
+- Species DBH models moved from `App.jsx` to `src/species.js`.
+
 ## [1.12.0] - 2026-12-13
 
 One look for the start page and the program, the logo on the PDF report, and

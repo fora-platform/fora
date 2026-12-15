@@ -70,7 +70,7 @@ Sekmeler iş akışının sırasıyla dizilidir: üst satır soldan sağa, sonra
 ## 1. Dosyayı yükle
 
 - FORA **açılış sayfasıyla** açılır. Dosyanı sayfanın herhangi bir yerine bırak ya da **Dosya seç**'e bas. Sayfadaki 3D sahne, döndürüp yakınlaştırabileceğin ve tıklayabileceğin gerçek bir İHA-LiDAR alanıdır; yalnızca tanıtım içindir, kendi dosyanı etkilemez.
-- **Kendi dosyan yok mu?** **Örnek veriyle dene**'ye bas. FORA, Çekya'dan bir sarıçam alanını (FOR-instance, Puliti ve ark. 2023, CC BY 4.0; 1 milyon nokta, 7 MB) indirip açar. Bu sık meşcere için Segment sekmesindeki arama yarıçapı 1.5 m'ye ayarlanır. Ağaçları bulunca, etiketli ağaçların arazide ölçülmüş çapı, FORA'nın onlarla eşleştirdiği ağaçların DBH₂ sütununda görünür. FORA'nın çap modelleri Türkiye'de geliştirildi ve bu meşcerede arazi ölçümünden belirgin biçimde yüksek değer (DBH₁) verir; farkı İstatistik sekmesi gösterir.
+- **Kendi dosyan yok mu?** **Örnek veriyle dene**'ye bas. FORA, Çekya'dan bir sarıçam alanını (FOR-instance, Puliti ve ark. 2023, CC BY 4.0; 1 milyon nokta, 7 MB) indirip açar. Bu sık meşcere için Segment sekmesindeki arama yarıçapı 1.5 m'ye ayarlanır. Ağaçları bulunca, etiketli ağaçların arazide ölçülmüş çapı, FORA'nın onlarla eşleştirdiği ağaçların DBH₂ sütununda görünür. Tür sekmesinde çap modeli olarak Fin sarıçam modeli (Kalliovirta & Tokola 2005, KT-9.1.1, yalnız boydan) seçili gelir: bu meşcerede arazi çaplarına en yakın model odur (14 ağaçta ortalama fark yaklaşık 2 cm). Önerilen Avrupa modeli (VAL) ve FORA'nın Türkiye modeli burada arazi ölçümünden belirgin biçimde yüksek değer (DBH₁) verir; farkı İstatistik sekmesi gösterir.
 - **LAS** ya da **LAZ** seçebilirsin. LAZ, sıkıştırılmış LAS'tır ve FORA onu kendisi açar. Ekranda "LAZ açılıyor..." yazar; büyük dosyalarda birkaç saniye sürebilir.
 - Yükleyince FORA zemini bulur ve her noktanın **zeminden yüksekliğini** hesaplar. Buna normalizasyon denir.
 - **5 milyondan fazla nokta varsa** FORA dosyayı düzenli aralıklarla seyreltir (her k'ıncı noktayı alır) ve **bütün hesapları bu seyreltilmiş bulutla yapar**. Araç → LAS dosyası bölümünde "gösterilen / toplam" olarak görürsün. Tam yoğunlukta çalışmak istiyorsan dosyayı önceden küçük parçalara böl (örneğin LAStools ya da PDAL ile).
@@ -207,49 +207,70 @@ VWS'nin hazır ayarları: **Pine** (iğne yapraklı), **Deciduous** (geniş yapr
 
 ## 7. Tür → çap (DBH) ve biyokütle
 
-Türü iki yerden seçebilirsin: Metrik sekmesinin üstünden ya da **Tür** sekmesinden. İkisi aynı ayardır.
+Tür ve modeller tek yerden, **Tür** sekmesinden seçilir. Metrik sekmesinin üstünde yalnızca uygulanan tür ve modeller yazar; **Değiştir →** seni Tür sekmesine götürür.
 
-1. Türü seç.
-2. **Uygula**'ya bas.
+1. Türü seç (7 tür).
+2. **Çap (DBH) modelini** ve **biyokütle modelini** kontrol et ya da değiştir.
+3. **Uygula**'ya bas. Yeşil **✓ Uygulandı** kutusu kaç ağacın DBH₁'inin ve biyokütlesinin hesaplandığını söyler; **Ağaç tablosunda gör →** Metrik sekmesindeki tabloyu açar. Seçimi değiştirip Uygula'ya basmazsan "Seçim değişti" uyarısı çıkar.
 
-| Tür | DBH₁ hangi bilgiden | Biyokütle |
+Her iki listede modeller nereden geldiklerine göre gruplu: **Avrupa–Akdeniz**, **Türkiye**, **Dünya**. *(önerilen)* yazan model, sen başkasını seçmedikçe kullanılır.
+
+### Çap (DBH) modeli
+
+FORA çapı LiDAR boyundan ve tacından tahmin eder. Önerilen model, varsa Avrupa–Akdeniz modelidir; yoksa Dünya modeli (Jucker vd. 2017, Palearktik bölge; türün ana yayılışının biyomuna ve iğne/geniş yapraklıya göre). FORA'nın v1'den beri kullandığı Türkiye modelleri **Türkiye** grubunda. Saçlı meşede önerilen model Türkiye grubundan gelir.
+
+| Tür | Önerilen | Türkiye grubunda (FORA'nın eski modeli) |
 |---|---|---|
-| Sarıçam (P. sylvestris) | boy + taç çapı | yok |
-| Göknar (A. bornmuelleriana) | boy + taç çapı | yok |
-| Kızılçam — Sahil / İç / Göl (P. brutia) | boy | **var** (Sönmez et al. 2016) |
-| Karaçam (P. nigra) | boy | yok |
-| Kayın (F. orientalis) | boy | yok |
-| Fıstıkçamı (P. pinea) | boy | yok |
-| Meşe (Q. cerris) **[BETA]** | boy | yok |
+| Sarıçam | VAL — Valbuena Rabadán vd. 2016 (İspanya, LiDAR) | Gencal 2025 |
+| Uludağ göknarı | JUC-S4-21 — Jucker 2017 (ılıman karışık, iğne yapraklı) | Gencal 2025 |
+| Kızılçam | JUC-S4-24 — Jucker 2017 (Akdeniz dahil seyrek ormanlar, iğne yapraklı) | Özçelik 2014 — sahil / iç / Göller |
+| Karaçam | BAL-D3 — Balenović vd. 2015 (Hırvatistan) | Özçelik 2014 |
+| Doğu kayını | JUC-S4-20 — Jucker 2017 (ılıman karışık, geniş yapraklı) | Ercanlı 2015 **[BETA]** |
+| Fıstıkçamı | JUC-S4-24 — Jucker 2017 | Carus & Akguş 2018, model m13 **[BETA]** |
+| Saçlı meşe | GEN19-QCE-DH — Gencal 2019 yüksek lisans tezi verisinden boydan çap (Bursa; FORA için uyduruldu) | tezdeki boy ve tepe çapı modelleri; Sönmez & Gencal 2023 |
 
-- **Tür** sekmesi seçtiğin türün ne verdiğini (DBH₁ boydan mı, boy ve taç çapından mı; biyokütle ve karbon var mı) ve kaynağını yazar, bütün türleri bir tabloda listeler; satıra tıklayınca tür seçilir. **Uygula**'dan sonra kaç ağaca DBH₁ yazıldığını gösterir.
-- **Kayın ve Fıstıkçamı:** sarı bir not, boyu modelin geliştirildiği ağaçların boy aralığı dışında kalan ağaçları sayar (Kayın 2.5–30 m, Fıstıkçamı 2.0–19.7 m). Bu ağaçların DBH₁ değeri yine gösterilir ama dışkestirimdir. Bu aralıkların içinde de tahmin zayıf olabilir: Fıstıkçamı eğrisi, verisindeki çapları (6–60 cm) yalnızca yaklaşık 4.4–14.3 m boylar arasında karşılar; Kayında DBH₁ boyla çok az değişir (10–30 m boyundaki ağaçlarda 24–30 cm). Ayrıntı: [ALLOMETRIC_MODELS.md](../ALLOMETRIC_MODELS.md).
-- **BETA:** Meşe modeli Sicilya'dan gelir ve sabit bir meşcere üst boyu (25 m) ile üst çapı (40 cm) kabul edilerek uygulanır; meşceren bu değerlerden farklıysa DBH₁ kullanılabilir bir tahmin değildir (bkz. [ALLOMETRIC_MODELS.md](../ALLOMETRIC_MODELS.md)). Sonuçları dikkatli kullan.
-- Tablonun üstündeki **"Uygulanan tür"** satırı, değerlerin hangi türden geldiğini söyler. Listeden başka tür seçip Uygula'ya basmazsan "seçim değişti" uyarısı çıkar.
-- **Ağaçları yeniden bulursan türü yeniden uygula.**
+- Her model, uydurulduğu **taç ölçüsünü** alır: Jucker ve Balenović ortalama taç çapını (sınır kutusu), Kalliovirta & Tokola en büyük taç çapını, Valbuena taç alanına eşit dairenin çapını. FORA'nın kendi modelleri Araç sekmesinde seçtiğin taç yöntemini kullanmaya devam eder.
+- Kutuda girdiler, veri aralığı ve doğrulama durumu yazar. **Ayrıntı**'yı açınca FORA'nın hesapladığı formül katsayılarıyla birlikte yazar (her model için; ne hesaplanıyorsa o), altında değişkenlerin anlamı, kaynak ve bölge var. Biyokütle modellerinde de aynı. Kızılçamın üç bölge modeli artık ayrı tür değil, Türkiye grubunda üç çap modeli.
+- Modelin veri aralığı dışındaki ağaçlar çap alır ama işaretlenir; Metrik sekmesindeki satır kaç ağaç olduğunu söyler. **Çap modelleri arası** satırı, türe uyan bütün çap modelleriyle ortalama DBH'nin ne kadar değiştiğini gösterir.
+- **Veri aralıkları:** Fıstıkçamı modeli (m13) boyu 4.3–14.5 m, Kayın modeli 2.5–30 m olan ağaçlar için geliştirildi; dışındaki ağaçlar işaretlenir. Fıstıkçamı modeli 2.8 m'den kısa ağaçlara çap vermez.
+- **BETA:** Fıstıkçamı modeli Tarsus dışında doğrulanmadı. Kayın modeli (Ercanlı 2015) meşcere üst boyunu ve üst çapını FORA'nın varsaydığı değerlerle kullanır; bu yüzden DBH₁ boyla çok az değişir (10 m'de 24 cm, 30 m'de 30 cm). İkisini de dikkatli kullan.
+- İtalya'dan gelen eski saçlı meşe modeli (Cimini & Salvati 2011) v2.0'da listeden çıktı: FORA'nın sabit meşcere değerleriyle kullanılabilir sonuç vermiyordu (bkz. [ALLOMETRIC_MODELS.md](../ALLOMETRIC_MODELS.md)).
+- **Ağaçları yeniden bulursan (Segment) Uygula'ya yeniden bas.**
+
+### Biyokütle modeli
+
+Artık her türün biyokütlesi var. FORA'nın model kütüphanesinde 135 toprak üstü ve 45 kök modeli bulunuyor; hepsinin listesi [BIOMASS_MODELS.md](../BIOMASS_MODELS.md) dosyasında.
+
+- Önerilen model Avrupa–Akdeniz grubunun ilk modeli; Türkiye ve Dünya modelleri aynı listeden seçilir.
+- Kutuda girdiler (DBH, boy ya da taç çapı), modelin veri aralığı, katsayıların nasıl kontrol edildiği (*Doğrulandı*, *Web okuması*, *İkincil kaynak*, *Site kaydı*) ve kök modeli yazar. Turuncu yazı "notu oku" demektir.
+- Modelin veri aralığı dışındaki ağaçlar da biyokütle alır (dışkestirim); Metrik sekmesindeki satır kaç ağaç olduğunu söyler.
+- Kızılçamda Türkiye modeli (Sönmez vd. 2016) seçiliyse CSV'de gövde, dal, kabuk ve ibre biyokütlesi de bulunur. v2.0'dan beri toplam biyokütle 1.068 ile çarpılıyor: logaritmik ölçekte uydurulmuş bir model için standart düzeltme bu (makale düzeltme vermiyor).
 
 ---
 
-## 8. Karbon (sadece Kızılçam)
+## 8. Karbon
 
-Kızılçam türlerinden birini uyguladıktan sonra **Tür** sekmesinde **"Karbon tahmini (IPCC)"** paneli çıkar. Panelde şunlar var:
+Bir tür uyguladıktan sonra **Tür** sekmesinde **"Karbon tahmini (IPCC)"** paneli çıkar. Panelde şunlar var:
 
 - biyokütlesi olan ağaç sayısı (X / Y)
 - yer üstü biyokütle (AGB) ve yer altı biyokütle (BGB)
 - karbon stoku ve CO₂ eşdeğeri
 - Alan hesaplandıysa hektar başına değerler
+- **model aralığı:** türe uyan bütün modellerin verdiği meşcere yer üstü biyokütlesi (fareyi üstüne getirince her modelin değeri görünür)
 
 **Yöntem:**
 
 ```
-Yer altı (BGB) = Yer üstü (AGB) × R
+Yer altı (BGB) = kök modeli ya da Yer üstü (AGB) × R
 Karbon (C)     = (AGB + BGB) × CF
 CO₂e           = C × 44/12
 ```
 
-- Varsayılanlar **R = 0.29** ve **CF = 0.47**'dir (IPCC 2006, Cilt 4). İkisini de paneldeki kutulardan değiştirebilirsin.
-- IPCC'de R, meşcerenin hektar başına yer üstü biyokütlesine göre değişir. Panelde gördüğün AGB/ha değerine bakıp alanına uygun R'yi gir.
-- Modelin boy aralığı dışındaki ağaçların biyokütlesi yoktur ve toplama girmez. Bu yüzden gerçek stok gösterilenden yüksek olabilir. Panel kaç ağacın dışarıda kaldığını söyler.
+- **İki kutuyu boş bırakırsan** değerler otomatik gelir (IPCC 2006, Cilt 4, ılıman ormanlar):
+  - **Kök:** Türün kök modeli varsa o kullanılır (panel adını yazar). Yoksa Tablo 4.4'teki R; bu oran meşcerenin hektar başına yer üstü biyokütlesine göre değişir. Alan hesaplanmadıysa orta sınıf kullanılır (iğne yapraklı 0.29, geniş yapraklı 0.23, meşe 0.30).
+  - **CF:** iğne yapraklıda 0.51, geniş yapraklıda 0.48 (Tablo 4.3).
+- **Değer yazarsan** otomatik değerin yerine o kullanılır. Yazdığın R bütün ağaçlara uygulanır, kök modelleri de devre dışı kalır. **Otomatiğe dön** iki kutuyu da boşaltır.
+- DBH modelinin boy aralığı dışındaki ağaçların biyokütlesi yoktur ve toplama girmez. Bu yüzden gerçek stok gösterilenden yüksek olabilir. Panel kaç ağacın dışarıda kaldığını söyler.
 
 > **Önemli:** Bu değerler **tahmindir (IPCC yöntemi) ve saha ölçümüyle doğrulanmamıştır.** Karbon kredisi gibi resmi kullanımlar için saha örneklemesi gerekir.
 
@@ -302,7 +323,7 @@ Bu çizgi boyunca dikey bir kesit altta çizilir; 1.3 m referans çizgisi de dah
 |---|---|---|
 | **Ağaç CSV** | Metrik → CSV indir | Bütün ağaçlar: boy, taç ölçüleri (3 yöntem), koordinatlar, DBH, senin ölçümlerin, tür, biyokütle. En sonda karbon sütunları. Altta, hesapladıysan alan metrikleri ve karbon yöntemi bölümü. |
 | **Alan CSV** | Alan → Alan CSV indir | Alan metrikleri |
-| **PDF rapor** | Metrik → PDF rapor | Özet, istatistikler, boy histogramı, kullanılan parametreler; koordinat sistemi de (dosyadan, senin seçtiğin ya da "dosyada yok"). Alan hesaplandıysa alan ve yoğunluk; Kızılçam uygulandıysa karbon sayfası. |
+| **PDF rapor** | Metrik → PDF rapor | Özet, istatistikler, boy histogramı, kullanılan parametreler; koordinat sistemi de (dosyadan, senin seçtiğin ya da "dosyada yok"). Alan hesaplandıysa alan ve yoğunluk; biyokütle hesaplandıysa karbon sayfası. Çap ve biyokütle modeli, kaynakları ve karbon yöntemi yazılır. |
 | **Görüntü** | Araç → Görüntüyü kaydet | 2D'deysen harita (fora_map.png), 3D'deysen 3D görüntü (fora_3d.png) |
 
 **Türkçe Excel:** Türkçe (ve çoğu Avrupa) bölge ayarlı Excel, alanlar arasında `;` ve ondalık işareti olarak virgül bekler; standart CSV bu yüzden tek sütunda açılır. **CSV indir** düğmesinin yanındaki (ya da **Alan CSV indir**'in altındaki) **Türkçe Excel** kutusunu işaretlersen iki CSV de bu biçimde yazılır. Ayar tarayıcında hatırlanır.
@@ -320,7 +341,7 @@ Tür uygulanmamıştır. Metrik sekmesinin üstünden türü seçip Uygula'ya ba
 O ağacın boyu, seçilen türün modelinin geçerli aralığının dışında. Bu bir hata değil; model o boy için tanımlı değil.
 
 **Karbon paneli görünmüyor.**
-Karbon sadece Kızılçam türlerinde hesaplanır. Bir Kızılçam türü uygula. Panel yine çıkmıyorsa bütün ağaçlar modelin aralığı dışında kalmış olabilir.
+Önce bir tür uygula. Panel yine çıkmıyorsa bütün ağaçlar DBH modelinin boy aralığı dışında kalmış olabilir.
 
 **İstatistik sekmesi boş.**
 En az 3 ağaca saha ölçümü girmen gerekiyor. DBH için ayrıca türün uygulanmış olması gerekir. Sekme, her ölçü için neyin eksik olduğunu yazar.

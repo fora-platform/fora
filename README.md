@@ -22,9 +22,9 @@
 - **Variable window size** — four presets (Pine, Deciduous, Combined, Linear-boreal) plus a custom-coefficient entry (linear or quadratic) for site-specific calibration
 - **Crown projection** — bounding box, convex hull, or concave hull (KNN-based)
 - **Area-based metrics** — height percentiles (H5–H99), density ratios (D1–D9), canopy cover (CC₁.₃), and variability statistics
-- **Allometric DBH estimation** for 7 tree species in Türkiye (nine models: Calabrian pine has three regional ones)
-- **Aboveground biomass** for *Pinus brutia* (five components)
-- **Carbon estimate** for *Pinus brutia* following IPCC 2006 (below-ground biomass, carbon, CO₂ equivalent; coefficients shown and adjustable; estimates, not field-validated)
+- **Allometric DBH estimation** for 7 species, chosen from FORA's own Turkish models and European and global ones (Jucker et al. 2017 and others); each model gets the crown measure it was fitted with ([ALLOMETRIC_MODELS.md](ALLOMETRIC_MODELS.md))
+- **Biomass for every species** from a library of 135 above-ground and 45 root models (Türkiye, Europe–Mediterranean and world), each checked against its paper; model selectable, with source, data range and model spread shown ([BIOMASS_MODELS.md](BIOMASS_MODELS.md))
+- **Carbon estimate** following IPCC 2006 (root models where available, otherwise the IPCC root-to-shoot ratio; carbon fraction by species group; coefficients shown and adjustable; estimates, not field-validated)
 - **Vertical transect profile** analysis
 - **Multi-format export** (CSV, optionally with `;` and a decimal comma for spreadsheets with European regional settings; PNG) and a **PDF inventory report**
 - **Start page with sample data** — an interactive 3D view of a real UAV-LiDAR plot, a drop zone for LAS/LAZ, and a "Try with sample data" button that opens the plot in the program with the field-measured DBH of its labelled trees
