@@ -112,7 +112,7 @@ DTM'in yüksekliği LAS'la 50 m'den fazla uyuşmazsa FORA DTM'i kullanmaz, otoma
 ## 3. Bak: 2D, 3D ve renkler
 
 - Dosya yüklenince **3D** görünüm açılır; ekran kartı çizdiği için büyük dosyalarda da hafif çalışır.
-- **2D** üstten harita ve yan görünümdür. Izgara yazıları dosyanın gerçek doğu/kuzey koordinatlarıdır; fareyi gezdirince haritanın sağ üst köşesinde imlecin koordinatı görünür. **Kes** ya da **Kesit** sekmesini açınca görünüm kendiliğinden 2D'ye geçer, çünkü kesme ve kesit haritada çizilir.
+- **2D** üstten harita ve yan görünümdür. Izgara yazıları dosyanın gerçek doğu/kuzey koordinatlarıdır; fareyi gezdirince haritanın sağ üst köşesinde imlecin koordinatı görünür. **Kes** ya da **Kesit** sekmesini açınca görünüm kendiliğinden 2D'ye geçer, çünkü kesme ve kesit haritada çizilir. Kestikten sonra ya da sekmeden çıkınca yine 3D'ye döner; kesilen alan 3D'de hemen görünür. Sekme açıkken görünümü kendin değiştirirsen senin seçimin kalır.
 - **3D** kullanımı:
   - **Sol tık + sürükle:** döndürür.
   - **Sağ tık, orta tuş (tekerlek basılı) veya Shift + sürükle:** görünümü kaydırır.
@@ -150,7 +150,7 @@ Bu modu seçince Araç sekmesinde eşik kutuları ve her katmanın yüzdesi çı
 
 Kesmek hem işlemi hızlandırır hem de sadece ilgilendiğin meşcereye odaklanmanı sağlar. Kestikten sonraki bütün hesaplar kesilen alanda yapılır.
 
-1. **Kes** sekmesini aç (görünüm 2D'ye geçer; 3D'de kesilmez).
+1. **Kes** sekmesini aç (görünüm 2D'ye geçer; kestikten sonra ya da sekmeden çıkınca 3D'ye döner; 3D'de kesilmez).
 2. **Daire** ya da **Kare** seç.
 3. **Yarıçap R (m)** değerini gir. Dairede yarıçaptır; karede kenarın yarısıdır (R = 15 → 30 × 30 m kare).
 4. Haritada merkeze tıkla. Panel merkezin doğu/kuzey koordinatını yazar; yerini beğenmediysen yeniden tıkla. Kesme merkezi yalnız Kes sekmesi açıkken konur, kesme çizgisi de yalnız bu sekmede görünür.
@@ -310,7 +310,7 @@ FORA'nın tahminlerinin ne kadar doğru olduğunu kendi saha ölçümlerinle kar
 
 ## 11. Kesit
 
-1. **Kesit** sekmesini aç (görünüm 2D'ye geçer).
+1. **Kesit** sekmesini aç (görünüm 2D'ye geçer, sekmeden çıkınca 3D'ye döner).
 2. **Kesit çiz**'e bas.
 3. Haritada çizginin iki ucuna tıkla.
 

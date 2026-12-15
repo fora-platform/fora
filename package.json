@@ -1,6 +1,6 @@
 {
   "name": "fora",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "FORA — An Open-Source browser-based platform for UAV-LiDAR forest point cloud analysis",
   "type": "module",
   "scripts": {

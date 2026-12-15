@@ -1,4 +1,4 @@
-import{useState,useRef,useEffect,useCallback,useMemo}from"react";
+import{useState,useRef,useEffect,useLayoutEffect,useCallback,useMemo}from"react";
 import*as THREE from"three";
 
 import{parseLAS}from"./lasParser.js";
@@ -223,7 +223,7 @@ function nS(r){if(r<=0)return 1;const raw=r/6,mg=10**Math.floor(Math.log10(raw))
 function dlF(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(url),1000);}
 
 // --- citation ---
-const FORA_VERSION="2.0.0";
+const FORA_VERSION="2.0.1";
 const FORA_DOI="10.5281/zenodo.19546162";
 const FORA_REPO="https://github.com/fora-platform/fora";
 const FORA_PAPER_DOI="10.1016/j.softx.2026.102927";
@@ -275,11 +275,15 @@ const[data,setData]=useState(null);const[zN,setZN]=useState(null);const[bnd,setB
 const[cc,setCC]=useState(null);const[cr,setCR]=useState(15);const[cs,setCS]=useState("circle");
 const[clp,setClp]=useState(null);const[clpZ,setClpZ]=useState(null);const[clpB,setClpB]=useState(null);
 const[segs,setSegs]=useState(null);const[met,setMet]=useState(null);const[areaMet,setAreaMet]=useState(null);const[areaErr,setAreaErr]=useState("");
-const[sel,setSel]=useState(null);const[sp,setSp]=useState("ps");const[dCode,setDCode]=useState("");const[bCode,setBCode]=useState("");const[bInfo,setBInfo]=useState(null);const[stand,setStand]=useState({hdom:"",ddom:""});const[cMode,setCMode]=useState("height");const[view,setView]=useState("3d");
+const[sel,setSel]=useState(null);const[sp,setSp]=useState("ps");const[dCode,setDCode]=useState("");const[bCode,setBCode]=useState("");const[bInfo,setBInfo]=useState(null);const[stand,setStand]=useState({hdom:"",ddom:""});const[cMode,setCMode]=useState("height");const[view,setView]=useState("3d");const[autoV,setAutoV]=useState(null);
 const[ptSz,setPtSz]=useState(1.5);const[ptPct,setPtPct]=useState(100);const[sCell,setSCell]=useState(0.5);const[sMinH,setSMinH]=useState(2);const[sSR,setSSR]=useState(3);
 const[vwsMode,setVwsMode]=useState(false);const[vwsPreset,setVwsPreset]=useState("pine");const[crownMode,setCrownMode]=useState("bbox");const[dtmSrc,setDtmSrc]=useState("auto");const[extDTM,setExtDTM]=useState(null);
 const[vwsCustom,setVwsCustom]=useState({mode:"linear",a:2.5,b:0.05,c:0,min:2,max:5});
 const[tab,setTab]=useState("tools");const[theme,setTheme]=useState(()=>{try{return localStorage.getItem("fora.theme")==="light"?"light":"dark";}catch{return"dark";}});const[pan,setPan]=useState({x:0,y:0});const[zoom,setZoom]=useState(1);
+// Clip (until the area is clipped) and Transect are drawn on the 2D map: opening them from 3D switches to 2D;
+// clipping or leaving the tab returns to 3D, where the clipped plot is seen at once, unless the user chose a
+// view in the meantime (2.0.0 stayed in 2D, which confused users). Undoing the clip in the Clip tab goes back to 2D.
+useLayoutEffect(()=>{const tool=tab==="transect"||(tab==="clip"&&!clp);if(tool){if(view==="3d"){setAutoV("3d");setView("2d");}}else if(autoV){if(view==="2d")setView(autoV);setAutoV(null);}},[tab,clp]);// eslint-disable-line react-hooks/exhaustive-deps
 const[tMode,setTMode]=useState(false);const[tP1,setTP1]=useState(null);const[tP2,setTP2]=useState(null);const[tData,setTData]=useState(null);
 const[lasInfo,setLasInfo]=useState(null);const[crs,setCrs]=useState(null);const[crsUser,setCrsUser]=useState("");const[mPage,setMPage]=useState(0);const[sample,setSample]=useState(false);const sampleR=useRef(false);const[csvDec,setCsvDec]=useState(()=>{try{return localStorage.getItem("fora.csvDec")==="1";}catch{return false;}});const prevMetR=useRef(null);const[segP,setSegP]=useState(null);const[vegThr,setVegThr]=useState({g:String(VEG_THRESHOLDS.groundMax),l:String(VEG_THRESHOLDS.lowMax),m:String(VEG_THRESHOLDS.mediumMax)});const[cOpt,setCOpt]=useState({cf:"",r:""});const[showLaz,setShowLaz]=useState(false);
 const topR=useRef(null),sideR=useRef(null),transR=useRef(null),threeR=useRef(null),cleanR=useRef(null);
@@ -619,7 +623,7 @@ return(
 <div style={{padding:"8px 14px",background:pn2,borderBottom:`1px solid ${bd}`,display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
 <span style={{color:tx,fontWeight:800,fontSize:FS.xl,letterSpacing:".06em",display:"inline-flex",alignItems:"center",gap:8,marginRight:6}}><Logo size={24} ring={ac} dot={T.amber}/>FORA</span>
 <div style={{flex:1}}/>
-<div role="group" aria-label={L?"Görünüm":"View"} style={SG}><button aria-pressed={view==="2d"} style={SW(view==="2d")} onClick={()=>setView("2d")}>2D</button><button aria-pressed={view==="3d"} style={SW(view==="3d")} onClick={()=>setView("3d")}>3D</button></div>
+<div role="group" aria-label={L?"Görünüm":"View"} style={SG}><button aria-pressed={view==="2d"} style={SW(view==="2d")} onClick={()=>{if(view!=="2d")setAutoV(null);setView("2d");}}>2D</button><button aria-pressed={view==="3d"} style={SW(view==="3d")} onClick={()=>{if(view!=="3d")setAutoV(null);setView("3d");}}>3D</button></div>
 <label style={{display:"inline-flex",alignItems:"center",gap:6,color:txM,fontSize:FS.sm}}>{L?"Renk":"Colour"}<select style={{...IN,width:"auto",minWidth:132}} value={cMode} onChange={e=>{setCMode(e.target.value);if(e.target.value==="veglayer")setTab("tools");}}><option value="height">{L?"Yükseklik":"Height"}</option><option value="normalized">Normalize</option>{aP.hasRGB&&<option value="rgb">RGB</option>}<option value="intensity">{L?"Yoğunluk":"Intensity"}</option><option value="classification">{L?"Sınıf":"Classification"}</option><option value="veglayer">{L?"Vejetasyon katmanı":"Vegetation layers"}</option>{segs&&<option value="segment">Segment</option>}</select></label>
 <a href={`${FORA_REPO}/blob/main/docs/${L?"KILAVUZ":"MANUAL"}.md`} target="_blank" rel="noopener noreferrer" title={L?"Kullanım kılavuzunu yeni sekmede aç":"Open the user manual in a new tab"} style={{...OB,color:tx,textDecoration:"none"}}>{L?"Kılavuz":"Manual"}</a>
 <button title={L?"Açık ve koyu tema arasında geç":"Switch between the light and dark theme"} style={BT(false)} onClick={()=>setTheme(t=>t==="dark"?"light":"dark")}>{theme==="dark"?(L?"Açık tema":"Light theme"):(L?"Koyu tema":"Dark theme")}</button>
@@ -688,7 +692,7 @@ return(
 <div style={{width:"clamp(300px,30vw,440px)",flexShrink:0,background:pn2,borderLeft:`1px solid ${bd}`,display:"flex",flexDirection:"column",overflow:"hidden"}}>
 <div role="tablist" aria-label={L?"Adımlar":"Steps"} style={{display:"flex",flexWrap:"wrap",gap:4,padding:8,borderBottom:`1px solid ${bd}`}}>
 {[["tools",L?"Araç":"Tools"],["clip",L?"Kes":"Clip"],["seg","Segment"],["metrics",L?"Metrik":"Metrics"],["species",L?"Tür":"Species"],["area",L?"Alan":"Area"],["stats",L?"İstatistik":"Stats"],["transect",L?"Kesit":"Transect"]].map(([k,v])=>(
-<button key={k} role="tab" aria-selected={tab===k} style={{flex:"1 0 calc(25% - 4px)",minWidth:0,padding:"7px 2px",background:tab===k?bd:"transparent",color:tab===k?tx:txM,border:"none",borderRadius:6,cursor:"pointer",fontSize:FS.sm,fontFamily:"inherit",fontWeight:tab===k?600:500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}} onClick={()=>{setTab(k);if((k==="clip"||k==="transect")&&view==="3d")setView("2d");}}>{v}</button>))}</div>
+<button key={k} role="tab" aria-selected={tab===k} style={{flex:"1 0 calc(25% - 4px)",minWidth:0,padding:"7px 2px",background:tab===k?bd:"transparent",color:tab===k?tx:txM,border:"none",borderRadius:6,cursor:"pointer",fontSize:FS.sm,fontFamily:"inherit",fontWeight:tab===k?600:500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}} onClick={()=>setTab(k)}>{v}</button>))}</div>
 <div style={{flex:1,overflowY:"auto",padding:"14px 14px 24px",display:"flex",flexDirection:"column",gap:16}}>
 
 {tab==="tools"&&(<><Sc t={L?"Görüntü":"Display"}>
@@ -728,7 +732,8 @@ return(
 </div></Sc>}
 <Sc t={L?"Dışa aktar":"Export"}><button style={{...OB,width:"100%"}} onClick={hImg}>{L?"Görüntüyü kaydet":"Save image"}</button></Sc></>)}
 
-{tab==="clip"&&view==="3d"&&<Sc t={L?"Alanı kes":"Clip"}><div style={{fontSize:FS.md,color:og,...WN}}>{L?"Kesme yalnız 2D görünümde yapılır.":"Clipping works in the 2D view only."}</div></Sc>}
+{(tab==="clip"||tab==="transect")&&autoV&&view==="2d"&&<div style={{fontSize:FS.sm,color:txM,...NT}}>{tab==="clip"?(L?"Kesme 2D haritada yapılır, bu yüzden görünüm 2D'ye geçti. Kesince ya da sekmeden çıkınca 3D'ye döner.":"Clipping is done on the 2D map, so the view switched to 2D. It returns to 3D when you clip or leave this tab."):(L?"Kesit 2D haritada çizilir, bu yüzden görünüm 2D'ye geçti. Sekmeden çıkınca 3D'ye döner.":"The transect is drawn on the 2D map, so the view switched to 2D. It returns to 3D when you leave this tab.")}</div>}
+{tab==="clip"&&view==="3d"&&!clp&&<Sc t={L?"Alanı kes":"Clip"}><div style={{fontSize:FS.md,color:og,...WN}}>{L?"Kesme yalnız 2D görünümde yapılır.":"Clipping works in the 2D view only."}</div></Sc>}
 {tab==="clip"&&view==="2d"&&!clp&&(<Sc t={L?"Alanı kes":"Clip"}><div style={{display:"flex",gap:4,marginBottom:6}}><button aria-pressed={cs==="circle"} style={BT(cs==="circle")} onClick={()=>setCS("circle")}>{L?"Daire":"Circle"}</button><button aria-pressed={cs==="rect"} style={BT(cs==="rect")} onClick={()=>setCS("rect")}>{L?"Kare":"Square"}</button></div>
 <Rw l={L?"Yarıçap R (m)":"Radius R (m)"}><input type="number" value={cr} onChange={e=>setCR(+e.target.value)} style={IN} min={1} max={500}/><input type="range" value={cr} onChange={e=>setCR(+e.target.value)} min={1} max={200} style={{flex:1}}/></Rw>
 <div style={{fontSize:FS.sm,color:txM,marginTop:4}}>{cc?`${L?"Merkez":"Centre"}: E ${(cc.x+(aP.ox||0)).toFixed(1)}  N ${(cc.y+(aP.oy||0)).toFixed(1)}`:(L?"Merkezi koymak için 2D görünümde bir yere tıklayın.":"Click in the 2D view to place the centre.")}</div>
