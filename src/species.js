@@ -16,10 +16,24 @@ export const SP=[
   {id:"pb_le",nameTR:"Kızılçam-Göl (P. brutia LE)",nameEN:"Calabrian pine – lake district (P. brutia LE)",ref:"Özçelik 2014",fn:(h,cd)=>{const a=24.207,b=1.465,c=0.038;if(h<=1.3||h>=a+1.3)return NaN;const inner=(h-1.3)/a;if(inner<=0||inner>=1)return NaN;const lni=-Math.log(inner)/b;if(lni<=0)return NaN;return Math.max(0,-Math.log(lni)/c);}},
   // Özçelik et al. (2014) — Pinus nigra Gompertz (Akdeniz sahil)
   {id:"pn",nameTR:"Karaçam (P. nigra)",nameEN:"Black pine (P. nigra)",ref:"Özçelik 2014",fn:(h,cd)=>{const a=23.494,b=2.397,c=0.067;if(h<=1.3||h>=a+1.3)return NaN;const inner=(h-1.3)/a;if(inner<=0||inner>=1)return NaN;const lni=-Math.log(inner)/b;if(lni<=0)return NaN;return Math.max(0,-Math.log(lni)/c);}},
-  // Ercanli (2015) DOI:10.5154/R.RCHSCFA.2015.02.006 — Schnute, Kestel-Bursa
-  // Assumes H_dom = max(H+1, 10) m and D_dom = 35 cm; inverse-solved numerically
-  // hr: height range of the fitting data (Ercanli 2015, Table 1: 2.5–30.0 m); trees outside it are counted
-  {id:"fo",nameTR:"Kayın (F. orientalis)",nameEN:"Oriental beech (F. orientalis)",ref:"Ercanli 2015 (Kestel-Bursa)",hr:[2.5,30],fn:(h,cd)=>{const a=1.659,b=0.051,H0=Math.max(h+1,10),D0=35;let lo=0.1,hi=150;for(let i=0;i<40;i++){const d=(lo+hi)/2;const num=1-Math.exp(-b*d),den=1-Math.exp(-b*D0);const hPred=Math.pow(Math.pow(1.3,a)+(Math.pow(H0,a)-Math.pow(1.3,a))*num/den,1/a);if(hPred<h)lo=d;else hi=d;}return Math.max(0,(lo+hi)/2);}},
+  // Ercanli (2015) DOI:10.5154/r.rchscfa.2015.02.006, Revista Chapingo Serie Ciencias Forestales y del
+  // Ambiente 21(2):185–202 — Schnute model generalised with the stand's dominant height (Hdom, m) and
+  // dominant diameter (Ddom, cm): the mean height and diameter of the 100 tallest dominant and
+  // co-dominant trees per ha (four trees in a 0.04 ha plot). Fixed effects of the mixed model (Table 5):
+  // b0 = 1.659, b1 = 0.051. Fitting data (Table 1): d 8–72 cm, h 2.5–30 m, Ddom 10–71 cm, Hdom 5–30 m.
+  // h = [1.3^b0 + (Hdom^b0 − 1.3^b0)·(1 − exp(−b1·d))/(1 − exp(−b1·Ddom))]^(1/b0), inverted exactly.
+  // The curve passes through (Ddom, Hdom), so DBH cannot be estimated without Ddom: st = {hdom, ddom}
+  // is required (no result without it). Up to v1.12 FORA substituted Hdom = max(h + 1, 10) m and
+  // Ddom = 35 cm, which gave every tree of 9 m or more a diameter a little below 35 cm.
+  // hr: height range of the fitting data (Table 1: 2.5–30.0 m); trees outside it are counted
+  {id:"fo",nameTR:"Kayın (F. orientalis)",nameEN:"Oriental beech (F. orientalis)",ref:"Ercanli 2015 (Kestel-Bursa)",hr:[2.5,30],stand:true,fn:(h,cd,st)=>{
+    const H0=st?.hdom,D0=st?.ddom;
+    if(!(h>1.3)||!(H0>1.3)||!(D0>0))return NaN;
+    const a=1.659,b=0.051,A=Math.pow(1.3,a),B=Math.pow(H0,a)-A,E=1-Math.exp(-b*D0);
+    const q=(Math.pow(h,a)-A)*E/B;
+    if(!(q>0)||q>=1)return NaN;
+    return -Math.log(1-q)/b;
+  }},
   // Carus & Akguş (2018) DOI:10.18182/tjf.338311, Turkish Journal of Forestry 19(1):1–8 — model m13
   // (Prodan 1965 parabola), ranked first of 20 in the paper: h = a + b·d + c·d², coefficients of
   // Çizelge 4 (fitted on 4,742 trees of the Karabucak plantation, Tarsus; d 6–60 cm, h 2.0–19.7 m).

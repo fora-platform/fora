@@ -10,10 +10,11 @@ since v1. Since v2.0 they are one group in a choice of DBH models per species;
 the models from outside Türkiye are described at the end of this file. Biomass
 models (135 above-ground, 45 root) are described in [BIOMASS_MODELS.md](BIOMASS_MODELS.md).
 
-Two of these models are flagged `[BETA]` in the interface: *Pinus pinea*
-(not validated outside its plantation) and *Fagus orientalis* (stand values
-assumed by FORA). They should not be used for quantitative inventory. The
-*Quercus cerris* model (section 7) is no longer offered since v2.0.
+The *Pinus pinea* model is flagged `[BETA]` in the interface (not validated
+outside its plantation) and should not be used for quantitative inventory. The
+*Fagus orientalis* model needs the stand's dominant diameter, entered by the
+user (section 5). The *Quercus cerris* model (section 7) is no longer offered
+since v2.0.
 
 ---
 
@@ -83,28 +84,37 @@ Source: Özçelik et al. (2014), as above.
 
 ## 5. Fagus orientalis
 
-Schnute generalized height–diameter function:
+Schnute height–diameter function generalised with the stand's dominant height
+and dominant diameter (Ercanlı 2015, function 9 of Table 2, with the fixed
+effects of the mixed model):
 
 ```
 h = [1.3^b0 + (Hdom^b0 - 1.3^b0) (1 - exp(-b1 d)) / (1 - exp(-b1 Ddom))]^(1/b0)
 ```
 
-Fixed-effect coefficients: b0 = 1.659, b1 = 0.051.
+Fixed-effect coefficients (Table 5): b0 = 1.659, b1 = 0.051. Hdom and Ddom are
+the mean height (m) and diameter (cm) of the 100 tallest dominant and
+co-dominant trees per hectare (for example the four tallest trees in a 0.04 ha
+plot; the paper's circular plots were 400–800 m²): both come from the same
+trees, the tallest, not the thickest. The curve passes through (Ddom, Hdom): a
+tree of the dominant height gets the dominant diameter. FORA inverts it exactly,
+d = -ln(1 - (h^b0 - 1.3^b0)(1 - exp(-b1 Ddom)) / (Hdom^b0 - 1.3^b0)) / b1,
+and gives no DBH above the curve's asymptote.
 
-The published model is stand-conditional. FORA has no stand inventory, so it
-substitutes Hdom = max(h + 1, 10) m and Ddom = 35 cm as representative values
-for the source region and solves for d by bisection. Estimates are therefore
-approximate for stands that differ markedly from the calibration stands.
+Stand values (since v2.0). Because the curve is anchored at Ddom, DBH cannot be
+estimated from heights alone. The user enters Ddom in the Species tab: the
+field-measured mean DBH of the 100 tallest trees per hectare; without it the
+model gives no DBH. Hdom can be entered as well; left empty, it is the mean
+height of the tallest 100 detected trees per hectare, with the area from the
+Area tab or, if that has not been calculated, from the bounding box of the
+points. Trees are flagged in the Metrics tab when their height is outside
+2.5–30 m, their DBH outside 8–72 cm, or the stand values outside the paper's
+data (Hdom 5–30 m, Ddom 10–71 cm). The values used are written to the CSV.
 
-With these substitutions DBH₁ changes little with height: FORA returns 24.1 cm
-for a tree of 10 m, 28.6 cm for 20 m and 30.4 cm for 30 m (computed from the
-program on 2026-12-08). Every tree of 9 m or more is taken to stand 1 m below
-the dominant height of a stand whose dominant diameter is 35 cm, so its
-diameter comes out a little below 35 cm whatever its height. Since v2.0 the
-model is flagged `[BETA]` with this explanation and the recommended DBH model
-for beech is the Jucker et al. (2017) Palearctic model; whether FORA should use
-the stand's own dominant height and diameter, or drop this model, is decided
-once the paper has been read in full (see ROADMAP).
+Up to v1.12 FORA substituted Hdom = max(h + 1, 10) m and Ddom = 35 cm. Every
+tree of 9 m or more was then taken to stand 1 m below the dominant height of a
+stand whose dominant diameter is 35 cm, so DBH₁ changed little with height
+(24.1 cm for a tree of 10 m, 28.6 cm for 20 m and 30.4 cm for 30 m).
 
 Source: Ercanlı İ. (2015) Nonlinear mixed effect models for predicting
 relationships between total height and diameter of oriental beech trees in
@@ -112,9 +122,17 @@ Kestel, Turkey. Revista Chapingo Serie Ciencias Forestales y del Ambiente
 21(2):185-202. https://doi.org/10.5154/r.rchscfa.2015.02.006
 (Versions of this file up to 1.11.0 gave the pages as 221-232; the DOI was
 correct.)
-Reported fit: R² = 0.906, RMSE = 1.48 m, 124 plots, Kestel-Bursa.
-Height range of the fitting data: 2.5–30.0 m (Table 1). FORA counts the trees
-outside this range in the Metrics tab; their DBH₁ is an extrapolation.
+Data: 1,057 trees in 124 plots in Kestel (Bursa), of which 907 trees in 104
+plots for fitting (Table 1: d 8–72 cm, h 2.5–30 m, Ddom 10–71 cm, Hdom 5–30 m)
+and 150 trees in 20 plots for validation. Reported fit of the mixed model: R² =
+0.906, RMSE = 1.489 m (Table 5). The paper also calibrates the model for a new
+plot from the heights of three to five sample trees; FORA uses the fixed effects
+only. Used this way, without sample trees, the model predicted the heights of
+the 150 validation trees with an RMSE of 2.06 m; with four randomly chosen trees
+per plot the RMSE was 1.30 m (Table 6). Table 3 gives a least-squares fit of the
+same function (b0 = 1.796, b1 = 0.047), which FORA does not use. Function 9, its
+coefficients and the definitions above were checked against the paper's PDF on
+2026-12-15.
 
 ---
 

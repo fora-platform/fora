@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { MODELS, MODEL_BY_CODE } from "../src/biomassLibrary.js";
 import {
   SPECIES_BIOMASS, ROOT_PAIR, DEFAULT_SCOPE, SCOPES, SONMEZ_COMPONENTS,
-  biomassChoice, modelsFor, evalModel, standSpread,
+  biomassChoice, modelsFor, evalModel, standSpread, carbonSpread,
 } from "../src/modelChoice.js";
 import { ipccRootToShoot, IPCC_CF, standCarbon, treeCarbon } from "../src/carbon.js";
 import { SP } from "../src/species.js";
@@ -198,4 +198,21 @@ test("source check: the ten models read from the five Durkaya papers are marked 
   for (const c of ["DUR09-PBR", "DUR10-PNI-D", "DUR10-PNI-DH", "DUR15-PBR-D", "DUR15-PBR-DH", "DUR15-PSY-D", "DUR15-PNI-D", "DUR15-PNI-DH", "DUR16-PSY-N", "DUR22-PBR"])
     assert.ok(MODEL_BY_CODE[c].status.startsWith("Doğrulandı"), c);
   assert.equal(MODEL_BY_CODE["DUR15-PNI-DH"].cf, null);   // the paper's f = 1.02 is in the formula, no FORA correction on top
+});
+
+test("carbon spread: every biomass model of the species, carbon computed as the panel does", () => {
+  const trees = [[22, 18, 4.5], [30, 22, 5.5], [15, 13, 3.5]].map(([d, h, cd], i) => ({ id: i, dbhModel: d, h, cd, cdBbox: cd }));
+  const opts = { carbonFraction: 0.51, rootToShoot: 0.29, useRootModel: true };
+  const cs = carbonSpread(trees, "ps", opts);
+  assert.ok(cs.n > 1 && cs.min_tC <= cs.max_tC);
+  // the row of Ruiz-Peinado et al. 2011 uses its own root model; one without a paired root model uses the species' first
+  const rp = cs.rows.find((r) => r.code === "RP-PSY"), m = MODEL_BY_CODE["RP-PSY"], rm = MODEL_BY_CODE["RP-PSY-KOK"];
+  assert.equal(rp.root, "RP-PSY-KOK");
+  let agb = 0, bgb = 0;
+  for (const t of trees) { agb += evalModel(m, t.dbhModel, t.h, t.cd).value; bgb += evalModel(rm, t.dbhModel, t.h, t.cd).value; }
+  rel(rp.carbon_tC, (agb + bgb) * 0.51 / 1000, 1e-12);
+  // with a typed root-to-shoot ratio no root model is used
+  const typed = carbonSpread(trees, "ps", { ...opts, useRootModel: false }).rows.find((r) => r.code === "RP-PSY");
+  rel(typed.carbon_tC, agb * 1.29 * 0.51 / 1000, 1e-12);
+  assert.equal(carbonSpread([], "ps", opts), null);
 });

@@ -1,4 +1,4 @@
-# FORA Kullanım Kılavuzu (v1.12)
+# FORA Kullanım Kılavuzu (v2.0)
 
 FORA, İHA (drone) LiDAR nokta bulutlarından orman envanteri çıkaran, tarayıcıda çalışan ücretsiz bir araçtır.
 
@@ -225,7 +225,7 @@ FORA çapı LiDAR boyundan ve tacından tahmin eder. Önerilen model, varsa Avru
 | Uludağ göknarı | JUC-S4-21 — Jucker 2017 (ılıman karışık, iğne yapraklı) | Gencal 2025 |
 | Kızılçam | JUC-S4-24 — Jucker 2017 (Akdeniz dahil seyrek ormanlar, iğne yapraklı) | Özçelik 2014 — sahil / iç / Göller |
 | Karaçam | BAL-D3 — Balenović vd. 2015 (Hırvatistan) | Özçelik 2014 |
-| Doğu kayını | JUC-S4-20 — Jucker 2017 (ılıman karışık, geniş yapraklı) | Ercanlı 2015 **[BETA]** |
+| Doğu kayını | JUC-S4-20 — Jucker 2017 (ılıman karışık, geniş yapraklı) | Ercanlı 2015 (meşcere üst çapını ister) |
 | Fıstıkçamı | JUC-S4-24 — Jucker 2017 | Carus & Akguş 2018, model m13 **[BETA]** |
 | Saçlı meşe | GEN19-QCE-DH — Gencal 2019 yüksek lisans tezi verisinden boydan çap (Bursa; FORA için uyduruldu) | tezdeki boy ve tepe çapı modelleri; Sönmez & Gencal 2023 |
 
@@ -233,7 +233,8 @@ FORA çapı LiDAR boyundan ve tacından tahmin eder. Önerilen model, varsa Avru
 - Kutuda girdiler, veri aralığı ve doğrulama durumu yazar. **Ayrıntı**'yı açınca FORA'nın hesapladığı formül katsayılarıyla birlikte yazar (her model için; ne hesaplanıyorsa o), altında değişkenlerin anlamı, kaynak ve bölge var. Biyokütle modellerinde de aynı. Kızılçamın üç bölge modeli artık ayrı tür değil, Türkiye grubunda üç çap modeli.
 - Modelin veri aralığı dışındaki ağaçlar çap alır ama işaretlenir; Metrik sekmesindeki satır kaç ağaç olduğunu söyler. **Çap modelleri arası** satırı, türe uyan bütün çap modelleriyle ortalama DBH'nin ne kadar değiştiğini gösterir.
 - **Veri aralıkları:** Fıstıkçamı modeli (m13) boyu 4.3–14.5 m, Kayın modeli 2.5–30 m olan ağaçlar için geliştirildi; dışındaki ağaçlar işaretlenir. Fıstıkçamı modeli 2.8 m'den kısa ağaçlara çap vermez.
-- **BETA:** Fıstıkçamı modeli Tarsus dışında doğrulanmadı. Kayın modeli (Ercanlı 2015) meşcere üst boyunu ve üst çapını FORA'nın varsaydığı değerlerle kullanır; bu yüzden DBH₁ boyla çok az değişir (10 m'de 24 cm, 30 m'de 30 cm). İkisini de dikkatli kullan.
+- **Kayın, Ercanlı 2015:** Bu model meşcerenin üst boyunu ve üst çapını ister (hektardaki en uzun 100 ağacın ortalama boyu ve çapı). Modeli seçince Tür sekmesinde iki kutu çıkar. **Üst çapı** sen girersin: üst boydaki ağaçların, yani hektardaki en uzun 100 ağacın sahada ölçülen ortalama çapı (en kalın 100 ağacın değil); girmezsen bu model çap vermez. **Üst boy** boş kalırsa tespit edilen ağaçlardan hesaplanır (hektarda en uzun 100 ağaç; alan, Alan sekmesinde hesaplandıysa oradan, yoksa noktaların sınır kutusundan). Kullanılan değerler CSV'ye yazılır.
+- **BETA:** Fıstıkçamı modeli Tarsus dışında doğrulanmadı; dikkatli kullan.
 - İtalya'dan gelen eski saçlı meşe modeli (Cimini & Salvati 2011) v2.0'da listeden çıktı: FORA'nın sabit meşcere değerleriyle kullanılabilir sonuç vermiyordu (bkz. [ALLOMETRIC_MODELS.md](../ALLOMETRIC_MODELS.md)).
 - **Ağaçları yeniden bulursan (Segment) Uygula'ya yeniden bas.**
 
@@ -256,7 +257,7 @@ Bir tür uyguladıktan sonra **Tür** sekmesinde **"Karbon tahmini (IPCC)"** pan
 - yer üstü biyokütle (AGB) ve yer altı biyokütle (BGB)
 - karbon stoku ve CO₂ eşdeğeri
 - Alan hesaplandıysa hektar başına değerler
-- **model aralığı:** türe uyan bütün modellerin verdiği meşcere yer üstü biyokütlesi (fareyi üstüne getirince her modelin değeri görünür)
+- **model aralığı:** türe uyan bütün modellerin verdiği meşcere yer üstü biyokütlesi ve karbon stoku (fareyi üstüne getirince her modelin değeri görünür)
 
 **Yöntem:**
 

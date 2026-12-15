@@ -199,3 +199,33 @@ export function standSpread(trees, spId) {
   const vals = comparable.map((r) => r.agb_t);
   return { rows, full, n: comparable.length, min_t: Math.min(...vals), max_t: Math.max(...vals) };
 }
+
+// Stand carbon (t C) and CO₂e from every biomass model that fits the species,
+// computed as the carbon panel does: below-ground biomass from the root model that
+// goes with the above-ground model (the paper's own, otherwise the species' first)
+// when useRootModel, otherwise above-ground × rootToShoot; carbon = total × carbonFraction.
+export function carbonSpread(trees, spId, opts = {}) {
+  const models = modelsFor(spId), e = speciesBiomass(spId);
+  if (!models.length || !trees?.length || !e) return null;
+  const cf = opts.carbonFraction, R = opts.rootToShoot;
+  if (!(cf > 0) || !(R >= 0)) return null;
+  const rows = models.map((m) => {
+    const rootCode = opts.useRootModel ? (ROOT_PAIR[m.code] || e.root[0] || null) : null;
+    const rm = rootCode ? MODEL_BY_CODE[rootCode] : null;
+    let agb = 0, bgb = 0, n = 0;
+    for (const t of trees) {
+      const cd = t.cdBbox ?? t.cd, r = evalModel(m, t.dbhModel, t.h, cd);
+      if (r.value == null) continue;
+      let b = null;
+      if (rm) { const rr = evalModel(rm, t.dbhModel, t.h, cd); if (rr.value != null && rr.value >= 0) b = rr.value; }
+      agb += r.value; bgb += b ?? r.value * R; n++;
+    }
+    const c = (agb + bgb) * cf / 1000;
+    return { code: m.code, root: rm?.code || null, carbon_tC: c, co2eq_t: c * 44 / 12, trees: n };
+  });
+  const full = Math.max(...rows.map((r) => r.trees));
+  const comp = rows.filter((r) => r.trees === full && full > 0);
+  if (!comp.length) return { rows, full, n: 0, min_tC: null, max_tC: null };
+  const v = comp.map((r) => r.carbon_tC);
+  return { rows, full, n: comp.length, min_tC: Math.min(...v), max_tC: Math.max(...v) };
+}

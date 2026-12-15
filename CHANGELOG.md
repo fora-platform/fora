@@ -5,14 +5,15 @@ All notable changes to FORA will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] - 2.0.0
+## [2.0.0] - 2026-12-15
 
 The model library: DBH and biomass models for every species, chosen by region
 in the Species tab, each with its source, data range and how its coefficients
 were checked. The default DBH model changes for every species, so DBH₁ differs
 from 1.12.0; FORA's previous models stay available in the Türkiye group. The
-start page, the sample data and the other features of 1.10 to 1.12 are
-unchanged.
+start page and the other features of 1.10 to 1.12 are unchanged; with the
+sample data the Species tab preselects the Scots pine model closest to the
+field diameters.
 
 ### Added
 
@@ -43,15 +44,15 @@ unchanged.
 - Below-ground biomass from root models where the species has one (from the
   same paper as the above-ground model where possible).
 - Model spread: mean tree DBH from every DBH model, and stand above-ground
-  biomass from every biomass model, that fits the species, in the Metrics tab,
-  the carbon panel, the CSV and the PDF.
+  biomass and carbon from every biomass model, that fits the species, in the
+  Metrics tab, the carbon panel, the CSV and the PDF.
 - Trees outside a DBH or biomass model's data range are counted and flagged
   (CSV columns `DBH_out_of_range` and `Biomass_out_of_range`).
 - Durkaya et al. (2016): the diameter-only total model of the young Scots pine
   plantation (y = 3.5398 + 0.2265·d², 20 trees, 5–26 cm; DUR16-PSY-A), which
   reproduces the paper's Table 5.
 - Tests for every model against the workbook values and for eleven biomass
-  and five DBH models against coefficients typed from the papers
+  and eleven DBH models against coefficients typed from the papers
   (`test/biomass.test.mjs`, `test/dbh.test.mjs`).
 
 ### Changed
@@ -75,10 +76,15 @@ unchanged.
   4.3–14.5 m, the heights the curve covers over the diameters of the data,
   instead of the observed heights (2.0–19.7 m). The paper's volume and pages
   are corrected to 19(1):1–8.
-- Oriental beech (Ercanlı 2015): flagged BETA with the reason (the stand values
-  are FORA's assumptions, so DBH₁ hardly changes with height); trees outside
-  the data range (2.5–30 m) are flagged. The pages of the paper are corrected
-  to 21(2):185–202.
+- Oriental beech (Ercanlı 2015): the model is used as published, with the
+  stand's dominant height and dominant diameter (mean height and diameter of
+  the 100 tallest trees per ha). The dominant diameter is entered in the Species
+  tab, and without it the model gives no DBH; the dominant height is entered or
+  taken from the detected trees. Up to 1.12 FORA substituted Hdom = max(h + 1,
+  10) m and Ddom = 35 cm, so DBH₁ of beech hardly changed with height. Trees
+  outside the paper's data (h 2.5–30 m, d 8–72 cm, Hdom 5–30 m, Ddom
+  10–71 cm) are flagged, and the stand values used are written to the CSV. The
+  pages of the paper are corrected to 21(2):185–202.
 - Crimean pine, Durkaya et al. (2015) model 54: the paper's correction factor
   f = 1.02 is used instead of FORA's own exp(σ²/2) = 1.0113 (+0.9%).
 - Ten models from five papers of Durkaya and co-authors (2009, 2010, 2015, 2016,

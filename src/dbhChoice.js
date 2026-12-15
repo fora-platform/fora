@@ -26,7 +26,7 @@ const SP_FN = Object.fromEntries(SP.map((s) => [s.id, s.fn]));
 const TR = (code, id, species, source, region, eq, inputs, formula, extra = {}) => ({
   code, formula, scope: extra.scope || "tr", status: "FORA modeli", species, source, region, eq, inputs,
   crown: inputs.includes("cd") ? "fora" : null, crownNote: null, d: extra.d ?? null, h: extra.h ?? null, c: null, n: extra.n ?? null,
-  doi: extra.doi ?? null, note: extra.note ?? null, noteEN: extra.noteEN ?? null, legacyId: id, fn: (h, cd) => SP_FN[id](h, cd),
+  doi: extra.doi ?? null, note: extra.note ?? null, noteEN: extra.noteEN ?? null, stand: extra.stand ?? null, legacyId: id, fn: (h, cd, st) => SP_FN[id](h, cd, st),
 });
 const OZC = "Özçelik vd. 2014, Turkish Journal of Agriculture and Forestry 38:399–412";
 const GOMP = "h = 1.3 + a·exp(−b·exp(−c·d)), d'ye göre çözülür";
@@ -40,11 +40,12 @@ export const FORA_DBH = [
   TR("OZC14-PBR-LE", "pb_le", "Kızılçam (Pinus brutia), Göller", OZC, "Türkiye, Göller ekolojik bölgesi", GOMP, ["h"], "h = 1.3 + 24.207·exp(−1.465·exp(−0.038·d))", { doi: "10.3906/tar-1304-115" }),
   TR("OZC14-PNI", "pn", "Karaçam (Pinus nigra)", OZC, "Türkiye, Akdeniz sahil ekolojik bölgesi", GOMP, ["h"], "h = 1.3 + 23.494·exp(−2.397·exp(−0.067·d))", { doi: "10.3906/tar-1304-115" }),
   TR("ERC15-FOR", "fo", "Doğu kayını (Fagus orientalis)", "Ercanlı 2015, Revista Chapingo Serie Ciencias Forestales y del Ambiente 21(2):185–202", "Türkiye, Kestel (Bursa), 124 alan",
-    "Schnute boy–çap (Hdom = max(h + 1, 10) m, Ddom = 35 cm varsayılır), d'ye göre çözülür", ["h"],
-    "h = [1.3^1.659 + (Hdom^1.659 − 1.3^1.659)·(1 − exp(−0.051·d))/(1 − exp(−0.051·35))]^(1/1.659); Hdom = max(h + 1, 10)",
-    { doi: "10.5154/r.rchscfa.2015.02.006", h: [2.5, 30],
-      note: "BETA: Hdom ve Ddom makaleden değil, FORA'nın varsayımı; bu yüzden DBH₁ boyla çok az değişir (10 m'de 24.1 cm, 30 m'de 30.4 cm). Kayın için önerilen model Dünya grubunda.",
-      noteEN: "BETA: Hdom and Ddom are FORA's assumptions, not the paper's, so DBH₁ hardly changes with height (24.1 cm at 10 m, 30.4 cm at 30 m). The recommended model for beech is in the World group." }),
+    "Schnute boy–çap, meşcere üst boyu (Hdom) ve üst çapıyla genelleştirilmiş (Tablo 5, sabit etkiler); d'ye göre çözülür", ["h"],
+    "h = [1.3^1.659 + (Hdom^1.659 − 1.3^1.659)·(1 − exp(−0.051·d))/(1 − exp(−0.051·Ddom))]^(1/1.659)",
+    { doi: "10.5154/r.rchscfa.2015.02.006", h: [2.5, 30], d: [8, 72],
+      stand: { hdom: [5, 30], ddom: [10, 71] },
+      note: "Üst boy ve üst çap: hektardaki en uzun 100 ağacın ortalama boyu ve çapı (makalede 0.04 ha'lık alanda 4 ağaç). Üst çapı sen girersin; girilmezse bu model çap vermez. Üst boy girilmezse tespit edilen ağaçlardan hesaplanır.",
+      noteEN: "Dominant height and diameter: the mean height and diameter of the 100 tallest trees per ha (four trees in a 0.04 ha plot in the paper). You enter the dominant diameter; without it this model gives no DBH. If no dominant height is entered, it is computed from the detected trees." }),
   TR("CAR18-PPI", "pp", "Fıstıkçamı (Pinus pinea)", "Carus & Akguş 2018, Turkish Journal of Forestry 19(1):1–8", "Türkiye, Tarsus-Karabucak ağaçlandırması (model verisi 4742 ağaç)",
     "h = a + b·d + c·d² (m13, Prodan 1965), d'ye göre çözülür", ["h"], "h = 2.827273 + 0.242166·d − 0.000803·d²",
     { doi: "10.18182/tjf.338311", n: 4742, d: [6, 60], h: [4.3, 14.5],
@@ -111,26 +112,39 @@ export function crownFor(model, t) {
 
 const outside = (x, r) => Array.isArray(r) && Number.isFinite(x) && (x < r[0] || x > r[1]);
 
+// Dominant height (m) of a stand from its detected trees: the mean height of the
+// tallest 100 trees per ha (at least one), as Hdom is defined by Ercanlı (2015).
+export function dominantHeight(trees, areaM2) {
+  const hs = (trees || []).map((t) => t.h).filter((h) => Number.isFinite(h) && h > 0).sort((a, b) => b - a);
+  if (!hs.length || !(areaM2 > 0)) return null;
+  const n = Math.min(hs.length, Math.max(1, Math.round(100 * areaM2 / 10000)));
+  const top = hs.slice(0, n);
+  return { value: top.reduce((s, h) => s + h, 0) / n, n, areaHa: areaM2 / 10000 };
+}
+
 // DBH (cm) of one tree. value null when an input is missing or the model gives
-// no positive result; oor: height, crown or DBH outside the model's data range.
-export function evalDbh(model, t) {
+// no positive result; oor: height, crown or DBH outside the model's data range,
+// or, for a model that needs stand values (st = {hdom, ddom}), those outside it.
+export function evalDbh(model, t, st = null) {
   if (!model || !(t?.h > 0)) return { value: null, oor: false };
   const usesCrown = model.inputs.includes("cd");
   const c = usesCrown ? crownFor(model, t) : null;
   if (usesCrown && c == null) return { value: null, oor: false };
-  const v = model.fn(t.h, c);
+  const v = model.fn(t.h, c, st);
   if (!Number.isFinite(v) || v <= 0) return { value: null, oor: false };
-  const oor = (model.inputs.includes("h") && outside(t.h, model.h)) || (usesCrown && outside(c, model.c)) || outside(v, model.d);
+  const oor = (model.inputs.includes("h") && outside(t.h, model.h)) || (usesCrown && outside(c, model.c)) || outside(v, model.d)
+    || Boolean(model.stand && st && (outside(st.hdom, model.stand.hdom) || outside(st.ddom, model.stand.ddom)));
   return { value: v, oor };
 }
 
 // Mean DBH of the trees from every model listed for the species (model spread).
-export function dbhSpread(trees, sp) {
+// st: stand values for the models that need them (otherwise they give no result).
+export function dbhSpread(trees, sp, st = null) {
   const models = dbhModelsFor(sp);
   if (!models.length || !trees?.length) return null;
   const rows = models.map((m) => {
     let sum = 0, n = 0;
-    for (const t of trees) { const r = evalDbh(m, t); if (r.value != null) { sum += r.value; n++; } }
+    for (const t of trees) { const r = evalDbh(m, t, st); if (r.value != null) { sum += r.value; n++; } }
     return { code: m.code, scope: m.scope, mean: n ? sum / n : null, trees: n };
   });
   const full = Math.max(...rows.map((r) => r.trees));

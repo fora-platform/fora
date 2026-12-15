@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 
 import { DBH_MODELS } from "../src/dbhLibrary.js";
 import {
-  FORA_DBH, DBH_MODEL_BY_CODE, SPECIES_DBH, dbhChoice, dbhModelsFor, crownFor, evalDbh, dbhSpread,
+  FORA_DBH, DBH_MODEL_BY_CODE, SPECIES_DBH, dbhChoice, dbhModelsFor, crownFor, evalDbh, dbhSpread, dominantHeight,
 } from "../src/dbhChoice.js";
 import { SP, SPECIES } from "../src/species.js";
 import { biomassChoice } from "../src/modelChoice.js";
@@ -173,9 +173,33 @@ test("Turkey oak: the Cimini & Salvati model is no longer offered; the Türkiye 
   assert.equal(dbhChoice("qc", "CIM11-QCE").model.code, "GEN19-QCE-DH");   // an old saved choice falls back to the recommended model
 });
 
-test("beech: Ercanlı 2015 counts trees outside its data (2.5–30 m) and carries a warning", () => {
-  const m = DBH_MODEL_BY_CODE["ERC15-FOR"];
+test("beech: Ercanlı 2015 needs the stand's dominant height and diameter; the curve passes through (Ddom, Hdom)", () => {
+  const m = DBH_MODEL_BY_CODE["ERC15-FOR"], st = { hdom: 25, ddom: 40 };
+  assert.ok(m.stand);
+  assert.equal(evalDbh(m, { h: 20 }).value, null);                       // no stand values: no DBH
+  assert.equal(evalDbh(m, { h: 20 }, { hdom: 25, ddom: null }).value, null); // no dominant diameter: no DBH
+  assert.ok(Math.abs(evalDbh(m, { h: 25 }, st).value - 40) < 1e-9);        // a tree of dominant height gets the dominant diameter
+  // forward check with the paper's fixed effects (Table 5): b0 = 1.659, b1 = 0.051
+  const fwd = (d) => (1.3 ** 1.659 + (25 ** 1.659 - 1.3 ** 1.659) * (1 - Math.exp(-0.051 * d)) / (1 - Math.exp(-0.051 * 40))) ** (1 / 1.659);
+  for (const h of [12, 18, 23]) { const d = evalDbh(m, { h }, st).value; assert.ok(Math.abs(fwd(d) - h) < 1e-9, `${h} m`); }
+  assert.equal(evalDbh(m, { h: 28 }, st).value, null);                    // above the curve's asymptote: no result
   assert.deepEqual(m.h, [2.5, 30]);
-  assert.equal(evalDbh(m, { h: 31 }).oor, true);
-  assert.match(m.note, /^BETA/); assert.match(m.noteEN, /^BETA/);
+  assert.equal(evalDbh(m, { h: 20 }, st).oor, false);
+  assert.equal(evalDbh(m, { h: 20 }, { hdom: 25, ddom: 80 }).oor, true);  // dominant diameter outside the paper's 10–71 cm
+  assert.equal(evalDbh(m, { h: 20 }, { hdom: 33, ddom: 40 }).oor, true);  // dominant height outside 5–30 m
+});
+
+test("dominant height: mean of the 100 tallest trees per ha (at least one)", () => {
+  const trees = [30, 28, 26, 20, 10].map((h) => ({ h }));
+  assert.deepEqual(dominantHeight(trees, 400), { value: 26, n: 4, areaHa: 0.04 });   // 0.04 ha: the 4 tallest
+  assert.equal(dominantHeight(trees, 100).n, 1);                                      // at least one tree
+  assert.equal(dominantHeight(trees, 1e6).n, 5);                                      // never more trees than detected
+  assert.equal(dominantHeight([], 400), null);
+});
+
+test("model spread: DBH spread uses the stand values for models that need them", () => {
+  const trees = [12, 16, 20, 24].map((h, i) => ({ id: i, h, cd: 4, cdBbox: 4 }));
+  const without = dbhSpread(trees, "fo"), withSt = dbhSpread(trees, "fo", { hdom: 25, ddom: 40 });
+  assert.equal(without.rows.find((r) => r.code === "ERC15-FOR").trees, 0);
+  assert.equal(withSt.rows.find((r) => r.code === "ERC15-FOR").trees, 4);
 });

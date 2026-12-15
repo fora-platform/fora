@@ -1,4 +1,4 @@
-# FORA User Manual (v1.12)
+# FORA User Manual (v2.0)
 
 FORA is a free, browser-based tool that turns UAV (drone) LiDAR point clouds into a forest inventory.
 
@@ -225,7 +225,7 @@ FORA estimates DBH from LiDAR height and crown. The recommended model is the Eur
 | Uludağ fir | JUC-S4-21 — Jucker 2017 (temperate mixed, conifer) | Gencal 2025 |
 | Calabrian pine | JUC-S4-24 — Jucker 2017 (woodlands incl. Mediterranean, conifer) | Özçelik 2014 — coastal / inland / lake district |
 | Black pine | BAL-D3 — Balenović et al. 2015 (Croatia) | Özçelik 2014 |
-| Oriental beech | JUC-S4-20 — Jucker 2017 (temperate mixed, broadleaf) | Ercanlı 2015 **[BETA]** |
+| Oriental beech | JUC-S4-20 — Jucker 2017 (temperate mixed, broadleaf) | Ercanlı 2015 (needs the stand's dominant diameter) |
 | Stone pine | JUC-S4-24 — Jucker 2017 | Carus & Akguş 2018, model m13 **[BETA]** |
 | Turkey oak | GEN19-QCE-DH — DBH from height, fitted for FORA on the MSc thesis data of Gencal 2019 (Bursa) | the published height and crown models of the thesis; Sönmez & Gencal 2023 |
 
@@ -233,7 +233,8 @@ FORA estimates DBH from LiDAR height and crown. The recommended model is the Eur
 - The box shows the inputs, data range and how the coefficients were checked. **Details** shows the formula FORA computes, with its coefficients (for every model; exactly what is calculated), then what each variable means, the source and the region. The same applies to biomass models. Calabrian pine's three regional models are no longer separate species but three DBH models in the Türkiye group.
 - Trees outside the model's data range get a DBH but are flagged; the line in the Metrics tab says how many. The **Across DBH models** line shows how much the mean DBH changes across every DBH model that fits the species.
 - **Data ranges:** the stone pine model (m13) was developed for trees of 4.3–14.5 m, the beech model for 2.5–30 m; trees outside are flagged. The stone pine model gives no DBH for trees shorter than 2.8 m.
-- **BETA:** the stone pine model has not been validated outside Tarsus. The beech model (Ercanlı 2015) uses stand dominant height and diameter values that FORA assumes, so DBH₁ hardly changes with height (24 cm at 10 m, 30 cm at 30 m). Use both with care.
+- **Beech, Ercanlı 2015:** this model needs the stand's dominant height and diameter (the mean height and diameter of the 100 tallest trees per ha). When you choose it, two boxes appear in the Species tab. You enter the **dominant diameter**: the field-measured mean DBH of the trees behind the dominant height, the 100 tallest per ha (not the 100 thickest); without it this model gives no DBH. If the **dominant height** is left empty, it is computed from the detected trees (the 100 tallest per ha; the area from the Area tab if calculated, otherwise from the bounding box of the points). The values used are written to the CSV.
+- **BETA:** the stone pine model has not been validated outside Tarsus; use it with care.
 - The former Turkey oak model from Italy (Cimini & Salvati 2011) is no longer offered in v2.0: with FORA's fixed stand values it gave no usable result (see [ALLOMETRIC_MODELS.md](../ALLOMETRIC_MODELS.md)).
 - **If you detect the trees again (Segment), press Apply again.**
 
@@ -256,7 +257,7 @@ After you apply a species, the **"Carbon estimate (IPCC)"** panel appears in the
 - above-ground biomass (AGB) and below-ground biomass (BGB)
 - carbon stock and CO₂ equivalent
 - per-hectare values, if Area has been calculated
-- the **model spread**: the stand's above-ground biomass from every model that fits the species (hold the mouse over it to see each model)
+- the **model spread**: the stand's above-ground biomass and carbon stock from every model that fits the species (hold the mouse over it to see each model)
 
 **Method:**
 
